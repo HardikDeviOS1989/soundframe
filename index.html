@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SoundFrame Studio — Voice + Music + Video Export</title>
+  <title>SoundFrame Studio — Full TTS, Music Range & Synced Subtitles</title>
   <style>
     :root {
       --bg: #0b1110; --card: #121c1a; --card-2: #182623; --border: #233833;
@@ -32,7 +32,7 @@
     .val { color: var(--accent); font-weight: 600; }
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
     input[type="number"], input[type="text"], select, textarea { width: 100%; background: var(--card-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; outline: none; }
-    textarea { min-height: 66px; resize: vertical; }
+    textarea { min-height: 70px; resize: vertical; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.83rem; color: var(--text); cursor: pointer; margin-top: 6px; }
     .check-row input { accent-color: var(--accent); width: 16px; height: 16px; }
@@ -66,10 +66,10 @@
         <div class="logo">SF</div>
         <div>
           <h1>SoundFrame Studio</h1>
-          <p>Burned Voice MP3 + Background Song + Video Export</p>
+          <p>Full TTS Voice • Music Range Slider + Time • Burned Voice/BGM Export</p>
         </div>
       </div>
-      <div class="badge">Voice + BGM Mix</div>
+      <div class="badge">Full Version</div>
     </header>
 
     <div class="grid">
@@ -88,7 +88,7 @@
           <label class="upload-box" for="voiceInput">
             <input type="file" id="voiceInput" accept="audio/*" />
             <div class="label">Upload Voiceover Audio (MP3 / WAV / M4A)</div>
-            <div class="sub" id="voiceName">Required so exported video includes voice</div>
+            <div class="sub" id="voiceName">Included in downloaded video</div>
           </label>
 
           <label class="upload-box" for="audioInput">
@@ -99,17 +99,17 @@
 
           <div class="range-box">
             <div class="range-meta">
-              <span>BGM Start: <strong id="bgmStartLabel">0:00</strong></span>
+              <span>Start: <strong id="bgmStartLabel">0:00</strong></span>
               <span>End: <strong id="bgmEndLabel">0:00</strong></span>
               <span>Clip: <strong id="bgmClipLabel">0.0s</strong></span>
             </div>
             <div class="time-inputs">
               <div class="time-field">
-                <label for="bgmStartInput">Start (MM:SS)</label>
+                <label for="bgmStartInput">Start (MM:SS or sec)</label>
                 <input type="text" id="bgmStartInput" value="0:00" disabled />
               </div>
               <div class="time-field">
-                <label for="bgmEndInput">End (MM:SS)</label>
+                <label for="bgmEndInput">End (MM:SS or sec)</label>
                 <input type="text" id="bgmEndInput" value="0:30" disabled />
               </div>
             </div>
@@ -119,12 +119,13 @@
         </div>
 
         <div>
-          <div class="section-title">3. Captions & Voice Profile Preview</div>
+          <div class="section-title">3. Text Voice (TTS) & Synced Subtitles</div>
           <div class="row-2" style="margin-bottom:6px;">
             <select id="ttsLang">
               <option value="hi-IN">Hindi (हिन्दी)</option>
               <option value="gu-IN">Gujarati (ગુજરાતી)</option>
               <option value="en-IN">English (India)</option>
+              <option value="en-US">English (US)</option>
             </select>
             <select id="voiceProfile">
               <option value="women">Women</option>
@@ -132,16 +133,37 @@
               <option value="children">Children</option>
             </select>
           </div>
-          <textarea id="ttsText" placeholder="Caption text for live karaoke overlay..."></textarea>
-          <label class="check-row"><input type="checkbox" id="previewTts" /> Preview Browser TTS (Preview Only)</label>
-          <label class="check-row"><input type="checkbox" id="liveCaptions" checked /> Live Word Highlight</label>
-          <label class="check-row"><input type="checkbox" id="textFade" checked /> Caption Fade In / Out</label>
+          <div class="control">
+            <div class="control-row"><span>Detected / Selected Voice</span></div>
+            <select id="ttsVoice"></select>
+          </div>
+          <div class="row-2">
+            <div class="control">
+              <div class="control-row"><span>Speed</span><span class="val" id="ttsRateVal">0.95x</span></div>
+              <input type="range" id="ttsRate" min="0.65" max="1.35" step="0.05" value="0.95" />
+            </div>
+            <div class="control">
+              <div class="control-row"><span>Pitch</span><span class="val" id="ttsPitchVal">1.12</span></div>
+              <input type="range" id="ttsPitch" min="0.7" max="1.45" step="0.05" value="1.12" />
+            </div>
+          </div>
+          <textarea id="ttsText" placeholder="Yahan text lakho... (जैसे: आज हम एक खास बात सीखेंगे)"></textarea>
+          <div class="actions" style="margin-top:6px;">
+            <button class="btn btn-secondary" id="speakTestBtn">🗣 Speak Test</button>
+          </div>
+          <label class="check-row"><input type="checkbox" id="enableTtsOnPlay" checked /> Play button sathe TTS voice bolavo</label>
+          <label class="check-row"><input type="checkbox" id="liveCaptions" checked /> Live Word Color Change (Green / Gold / White)</label>
+          <label class="check-row"><input type="checkbox" id="textFade" checked /> Subtitle Fade In / Out</label>
         </div>
 
         <div>
           <div class="section-title">4. Volumes & Frame</div>
+          <div class="control" id="origVolWrap" style="display:none;">
+            <div class="control-row"><span>Original Video Audio</span><span class="val" id="origVolVal">100%</span></div>
+            <input type="range" id="origVol" min="0" max="150" value="100" />
+          </div>
           <div class="control">
-            <div class="control-row"><span>Voice Volume</span><span class="val" id="voiceVolVal">120%</span></div>
+            <div class="control-row"><span>Voice File Volume</span><span class="val" id="voiceVolVal">120%</span></div>
             <input type="range" id="voiceVol" min="0" max="180" value="120" />
           </div>
           <div class="control">
@@ -185,7 +207,7 @@
           <a id="downloadLink" class="btn btn-primary" style="display:none; text-decoration:none;">Download File</a>
         </div>
         <div class="note">
-          Browser security blocks direct recording of OS SpeechSynthesis audio inside exported files. Upload a <strong>Voiceover Audio file</strong> above so both voice and background music are mixed into the downloaded file.
+          Browser TTS plays in preview; for guaranteed voice inside the downloaded video file, upload a Voiceover Audio file (MP3/WAV/M4A).
         </div>
       </div>
     </div>
@@ -199,7 +221,8 @@
     let mediaUrl = null, bgmUrl = null, voiceUrl = null;
     let isPlaying = false, isExporting = false, currentTime = 0, lastTick = 0, rafId = null;
     let audioCtx = null, mixedDest = null;
-    let bgmGraph = null, voiceGraph = null;
+    let bgmGraph = null, voiceGraph = null, videoGraph = null;
+    let availableVoices = [], activeWordIndex = -1, speechStartTime = 0;
 
     const fmt = (s) => `${Math.floor(Math.max(0, s)/60)}:${String(Math.floor(Math.max(0, s)%60)).padStart(2,'0')}`;
     const parseT = (str) => {
@@ -207,6 +230,93 @@
       if (str.includes(':')) { const [m, s] = str.split(':').map(Number); return (isNaN(m)||isNaN(s)) ? NaN : m*60+s; }
       return Number(str);
     };
+
+    function scoreVoice(voice, profile) {
+      const name = (voice.name || '').toLowerCase();
+      let score = 0;
+      if (profile === 'men') {
+        if (/male|man|rishi|hemant|prabhat|david|mark|daniel|alex/.test(name)) score += 10;
+        if (/female|woman|zira|aria|neerja|swara|heera|samantha|kid|child/.test(name)) score -= 10;
+      } else if (profile === 'women') {
+        if (/female|woman|zira|aria|neerja|swara|heera|samantha|lekha|priya/.test(name)) score += 10;
+        if (/male|man|rishi|hemant|prabhat|david|mark|daniel/.test(name)) score -= 10;
+      } else {
+        if (/kid|child|junior|boy|girl/.test(name)) score += 12;
+        if (/female|woman|aria|samantha/.test(name)) score += 4;
+      }
+      return score;
+    }
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+      const lang = $('ttsLang').value;
+      const prefix = lang.split('-')[0].toLowerCase();
+      const profile = $('voiceProfile').value;
+      const sel = $('ttsVoice');
+      sel.innerHTML = '';
+
+      const matched = availableVoices.filter(v =>
+        v.lang.toLowerCase().startsWith(prefix) ||
+        (prefix === 'hi' && v.name.toLowerCase().includes('hindi')) ||
+        (prefix === 'gu' && v.name.toLowerCase().includes('gujarati'))
+      );
+      const list = (matched.length ? matched : availableVoices)
+        .sort((a, b) => scoreVoice(b, profile) - scoreVoice(a, profile));
+
+      list.forEach((v) => {
+        const opt = document.createElement('option');
+        opt.value = String(availableVoices.indexOf(v));
+        opt.textContent = `${v.name} (${v.lang})`;
+        sel.appendChild(opt);
+      });
+      if (list[0]) sel.value = String(availableVoices.indexOf(list[0]));
+    }
+
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function splitChunks(text) {
+      return text.split(/(?<=[।.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
+    }
+
+    function speakTts() {
+      const txt = $('ttsText').value.trim();
+      if (!txt || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const voices = window.speechSynthesis.getVoices() || availableVoices;
+      const idx = parseInt($('ttsVoice').value, 10);
+      const chosen = (!isNaN(idx) && voices[idx]) ? voices[idx] : null;
+      const rate = parseFloat($('ttsRate').value) || 0.95;
+      const pitch = parseFloat($('ttsPitch').value) || 1.12;
+
+      const chunks = splitChunks(txt);
+      let offset = 0;
+      speechStartTime = performance.now();
+      const totalWords = txt.split(/\s+/).filter(Boolean).length;
+
+      chunks.forEach((chunk) => {
+        const words = chunk.split(/\s+/).filter(Boolean);
+        const startOffset = offset;
+        offset += words.length;
+        const u = new SpeechSynthesisUtterance(chunk);
+        u.lang = chosen ? chosen.lang : $('ttsLang').value;
+        if (chosen) u.voice = chosen;
+        u.rate = rate;
+        u.pitch = pitch;
+        u.onstart = () => { activeWordIndex = startOffset; };
+        u.onboundary = (ev) => {
+          if (ev.name === 'word') {
+            const prefix = chunk.slice(0, ev.charIndex || 0).trim();
+            const localIdx = prefix ? prefix.split(/\s+/).length : 0;
+            activeWordIndex = Math.min(totalWords - 1, startOffset + localIdx);
+          }
+        };
+        window.speechSynthesis.speak(u);
+      });
+    }
 
     function updateTracksLabel() {
       const parts = [];
@@ -255,6 +365,25 @@
       drawFrame(currentTime);
     }
 
+    function getActiveWordIndex(words, t, dur) {
+      if (!words.length) return -1;
+      if (voiceEl && isFinite(voiceEl.duration) && voiceEl.duration > 0) {
+        const vt = voiceEl.currentTime || 0;
+        if (vt <= 0.02 && !isPlaying) return -1;
+        const weights = words.map(w => Math.max(2, w.length) + (/[।.!?]$/.test(w) ? 4 : 0));
+        const total = weights.reduce((a,b) => a+b, 0) || 1;
+        const target = Math.min(total, (vt / voiceEl.duration) * total);
+        let acc = 0;
+        for (let i = 0; i < words.length; i++) { acc += weights[i]; if (target <= acc) return i; }
+        return words.length - 1;
+      }
+      if (!isPlaying) return -1;
+      if (activeWordIndex >= 0) return activeWordIndex;
+      const est = Math.max(1, words.length / 2.2);
+      const elapsed = (performance.now() - speechStartTime) / 1000;
+      return Math.min(words.length - 1, Math.floor((elapsed / est) * words.length));
+    }
+
     function drawFrame(t = currentTime) {
       if (!mediaType) return;
       const el = mediaType === 'image' ? imgEl : videoEl;
@@ -279,21 +408,50 @@
         const dur = getDuration();
         let alpha = 1;
         if ($('textFade').checked) {
-          if (t < 1.2) alpha = Math.min(alpha, t/1.2);
-          if (dur > 2.4 && dur - t < 1.2) alpha = Math.min(alpha, (dur-t)/1.2);
+          if (t < 1.0) alpha = Math.min(alpha, t/1.0);
+          if (dur > 2.0 && dur - t < 1.0) alpha = Math.min(alpha, (dur-t)/1.0);
         }
         const words = txt.split(/\s+/).filter(Boolean);
-        const activeIdx = ($('liveCaptions').checked && isPlaying && dur > 0)
-          ? Math.min(words.length - 1, Math.floor((t / dur) * words.length))
-          : -1;
+        const activeIdx = $('liveCaptions').checked ? getActiveWordIndex(words, t, dur) : -1;
         $('activeWordLabel').textContent = activeIdx >= 0 ? words[activeIdx] : '-';
 
+        const fontSize = Math.max(24, Math.round(cw*0.04));
         ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-        ctx.font = `bold ${Math.max(24, Math.round(cw*0.04))}px system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(36, ch-165, cw-72, 105);
-        ctx.fillStyle = activeIdx >= 0 ? '#f5b942' : '#ffffff';
-        ctx.fillText(txt.slice(0, 56), cw/2, ch-100);
+        ctx.font = `bold ${fontSize}px system-ui, sans-serif`;
+
+        const win = 9;
+        const startIdx = activeIdx >= 0 ? Math.max(0, Math.min(Math.max(0, words.length - win), activeIdx - 2)) : 0;
+        const vis = words.slice(startIdx, startIdx + win);
+        const maxW = cw - 110;
+        const lines = [];
+        let line = [];
+        vis.forEach((w, i) => {
+          const idx = startIdx + i;
+          const test = [...line.map(x => x.w), w].join(' ');
+          if (ctx.measureText(test).width > maxW && line.length) { lines.push(line); line = [{ w, idx }]; }
+          else line.push({ w, idx });
+        });
+        if (line.length) lines.push(line);
+
+        const lineH = Math.round(fontSize * 1.38);
+        const boxH = lines.length * lineH + 34;
+        const boxY = ch - boxH - 48;
+        ctx.fillStyle = 'rgba(0,0,0,0.74)'; ctx.fillRect(36, boxY, cw-72, boxH);
+
+        const spaceW = ctx.measureText(' ').width;
+        ctx.textAlign = 'left';
+        lines.forEach((items, li) => {
+          const lw = items.reduce((a,b) => a + ctx.measureText(b.w).width, 0) + spaceW * (items.length - 1);
+          let x = (cw - lw) / 2;
+          const y = boxY + 24 + fontSize * 0.72 + li * lineH;
+          items.forEach((it) => {
+            if (it.idx < activeIdx) ctx.fillStyle = '#10b981';
+            else if (it.idx === activeIdx) ctx.fillStyle = '#f5b942';
+            else ctx.fillStyle = '#ffffff';
+            ctx.fillText(it.w, x, y);
+            x += ctx.measureText(it.w).width + spaceW;
+          });
+        });
         ctx.restore();
       }
     }
@@ -303,30 +461,36 @@
       if (existing && existing.el === el) return existing;
       const source = audioCtx.createMediaElementSource(el);
       const gain = audioCtx.createGain();
-      source.connect(gain);
-      gain.connect(audioCtx.destination);
-      gain.connect(mixedDest);
+      source.connect(gain); gain.connect(audioCtx.destination); gain.connect(mixedDest);
       return { el, source, gain };
     }
 
     function ensureAudio() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        mixedDest = audioCtx.createMediaStreamDestination();
-      }
+      if (!audioCtx) { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); mixedDest = audioCtx.createMediaStreamDestination(); }
       if (audioCtx.state === 'suspended') audioCtx.resume();
       bgmGraph = connectElement(bgmEl, bgmGraph);
       voiceGraph = connectElement(voiceEl, voiceGraph);
+      videoGraph = connectElement(mediaType === 'video' ? videoEl : null, videoGraph);
       if (bgmGraph) bgmGraph.gain.value = $('bgmVol').value / 100;
       if (voiceGraph) voiceGraph.gain.value = $('voiceVol').value / 100;
+      if (videoGraph) videoGraph.gain.value = $('origVol').value / 100;
     }
 
     function stopAll() {
-      isPlaying = false; $('playBtn').textContent = '▶ Play';
-      $('activeWordLabel').textContent = '-';
+      isPlaying = false; activeWordIndex = -1; $('activeWordLabel').textContent = '-';
+      $('playBtn').textContent = '▶ Play';
       if (videoEl) videoEl.pause(); if (bgmEl) bgmEl.pause(); if (voiceEl) voiceEl.pause();
       if (rafId) cancelAnimationFrame(rafId); window.speechSynthesis.cancel();
     }
+
+    $('ttsLang').addEventListener('change', loadVoices);
+    $('voiceProfile').addEventListener('change', () => {
+      const p = $('voiceProfile').value;
+      $('ttsPitch').value = p === 'men' ? '0.82' : p === 'children' ? '1.35' : '1.12';
+      $('ttsPitchVal').textContent = Number($('ttsPitch').value).toFixed(2);
+      loadVoices();
+    });
+    $('speakTestBtn').addEventListener('click', speakTts);
 
     $('mediaInput').addEventListener('change', (e) => {
       const f = e.target.files?.[0]; if (!f) return;
@@ -334,12 +498,16 @@
       $('mediaName').textContent = f.name; $('placeholder').style.display = 'none'; canvas.style.display = 'block';
       currentTime = 0;
       if (f.type.startsWith('image/')) {
-        mediaType = 'image'; videoEl = null; imgEl = new Image();
-        imgEl.onload = () => { updateCanvas(); syncRange(); $('playBtn').disabled = $('scrubber').disabled = $('exportBtn').disabled = false; };
+        mediaType = 'image'; videoEl = null; videoGraph = null; $('origVolWrap').style.display = 'none';
+        imgEl = new Image();
+        imgEl.onload = () => { updateCanvas(); syncRange(); $('playBtn').disabled = $('scrubber').disabled = $('exportBtn').disabled = false; $('status').textContent = `Image loaded: ${f.name}`; };
+        imgEl.onerror = () => { $('status').textContent = 'Image load failed.'; };
         imgEl.src = mediaUrl;
       } else {
-        mediaType = 'video'; imgEl = null; videoEl = document.createElement('video'); videoEl.src = mediaUrl; videoEl.playsInline = true;
-        videoEl.onloadedmetadata = () => { videoEl.currentTime = 0.01; updateCanvas(); syncRange(); $('playBtn').disabled = $('scrubber').disabled = $('exportBtn').disabled = false; };
+        mediaType = 'video'; imgEl = null; $('origVolWrap').style.display = 'flex';
+        videoEl = document.createElement('video'); videoEl.src = mediaUrl; videoEl.playsInline = true; videoGraph = null;
+        videoEl.onloadedmetadata = () => { videoEl.currentTime = 0.01; updateCanvas(); syncRange(); $('playBtn').disabled = $('scrubber').disabled = $('exportBtn').disabled = false; $('status').textContent = `Video loaded: ${f.name}`; };
+        videoEl.onerror = () => { $('status').textContent = 'Video load failed.'; };
         videoEl.onseeked = () => drawFrame(currentTime);
       }
       e.target.value = '';
@@ -350,7 +518,7 @@
       if (voiceUrl) URL.revokeObjectURL(voiceUrl); voiceUrl = URL.createObjectURL(f);
       $('voiceName').textContent = f.name;
       voiceEl = document.createElement('audio'); voiceEl.src = voiceUrl; voiceGraph = null;
-      voiceEl.onloadedmetadata = () => { updateTracksLabel(); syncRange(); $('status').textContent = `Voice loaded (${fmt(voiceEl.duration)}).`; };
+      voiceEl.onloadedmetadata = () => { updateTracksLabel(); syncRange(); $('status').textContent = `Voice file loaded (${fmt(voiceEl.duration)}).`; };
       e.target.value = '';
     });
 
@@ -373,8 +541,11 @@
     $('bgmEndSlider').addEventListener('input', syncRange);
     $('bgmStartInput').addEventListener('change', () => { const v = parseT($('bgmStartInput').value); if (!isNaN(v)) $('bgmStartSlider').value = v; syncRange(); });
     $('bgmEndInput').addEventListener('change', () => { const v = parseT($('bgmEndInput').value); if (!isNaN(v)) $('bgmEndSlider').value = v; syncRange(); });
+    $('origVol').addEventListener('input', () => { $('origVolVal').textContent = `${$('origVol').value}%`; if (videoGraph) videoGraph.gain.value = $('origVol').value/100; });
     $('voiceVol').addEventListener('input', () => { $('voiceVolVal').textContent = `${$('voiceVol').value}%`; if (voiceGraph) voiceGraph.gain.value = $('voiceVol').value/100; });
     $('bgmVol').addEventListener('input', () => { $('bgmVolVal').textContent = `${$('bgmVol').value}%`; if (bgmGraph) bgmGraph.gain.value = $('bgmVol').value/100; });
+    $('ttsRate').addEventListener('input', () => { $('ttsRateVal').textContent = `${Number($('ttsRate').value).toFixed(2)}x`; });
+    $('ttsPitch').addEventListener('input', () => { $('ttsPitchVal').textContent = Number($('ttsPitch').value).toFixed(2); });
     $('ratio').addEventListener('change', updateCanvas);
     $('fitMode').addEventListener('change', () => drawFrame(currentTime));
     $('ttsText').addEventListener('input', () => drawFrame(currentTime));
@@ -397,12 +568,8 @@
       if (mediaType === 'video' && videoEl) { videoEl.currentTime = currentTime % Math.max(0.1, videoEl.duration || 1); videoEl.play().catch(()=>{}); }
       if (voiceEl) { voiceEl.currentTime = Math.min(currentTime, voiceEl.duration || 0); voiceEl.play().catch(()=>{}); }
       if (bgmEl) { bgmEl.currentTime = Math.min(r.start + currentTime, r.end); bgmEl.play().catch(()=>{}); }
-      if ($('previewTts').checked && $('ttsText').value.trim()) {
-        const u = new SpeechSynthesisUtterance($('ttsText').value.trim());
-        u.lang = $('ttsLang').value;
-        u.pitch = $('voiceProfile').value === 'men' ? 0.82 : $('voiceProfile').value === 'children' ? 1.35 : 1.12;
-        window.speechSynthesis.speak(u);
-      }
+      if ($('enableTtsOnPlay').checked) speakTts();
+
       isPlaying = true; $('playBtn').textContent = '⏸ Pause'; lastTick = performance.now();
       const tick = (now) => {
         if (!isPlaying) return;
