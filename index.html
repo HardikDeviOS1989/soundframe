@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SoundFrame Studio — Music Range, Voice & Export</title>
+  <title>SoundFrame Studio — Exact Music Time & Voice</title>
   <style>
     :root {
       --bg: #0b1110;
@@ -13,16 +13,13 @@
       --text: #eef7f4;
       --muted: #93b0a8;
       --accent: #10b981;
-      --accent-hover: #059669;
       --gold: #f5b942;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body {
       background: radial-gradient(circle at top right, #122923, var(--bg) 55%);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 18px;
+      color: var(--text); min-height: 100vh; padding: 18px;
     }
 
     .container { max-width: 1180px; margin: 0 auto; }
@@ -43,7 +40,7 @@
       color: #6ee7b7; padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
     }
 
-    .grid { display: grid; grid-template-columns: 420px 1fr; gap: 18px; }
+    .grid { display: grid; grid-template-columns: 430px 1fr; gap: 18px; }
     @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
 
     .panel {
@@ -69,7 +66,7 @@
     .val { color: var(--accent); font-weight: 600; }
 
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    input[type="number"], select, textarea {
+    input[type="number"], input[type="text"], select, textarea {
       width: 100%; background: var(--card-2); border: 1px solid var(--border);
       color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 0.86rem; outline: none;
     }
@@ -82,6 +79,10 @@
     }
     .range-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
     .range-meta strong { color: var(--gold); }
+
+    .time-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .time-field { display: flex; flex-direction: column; gap: 4px; }
+    .time-field label { font-size: 0.76rem; color: var(--muted); }
 
     .preview-wrap {
       background: #050807; border: 1px solid var(--border); border-radius: 14px;
@@ -127,7 +128,7 @@
         <div class="logo">SF</div>
         <div>
           <h1>SoundFrame Studio</h1>
-          <p>Music Start-End Slider • Synced Voice + Duration • Direct Export</p>
+          <p>Exact Music Start–End Time + Slider • Synced Voice • Direct Export</p>
         </div>
       </div>
       <div class="badge">100% Client-Side</div>
@@ -145,7 +146,7 @@
         </div>
 
         <div>
-          <div class="section-title">2. Background Music & Start–End Slider</div>
+          <div class="section-title">2. Background Music (Slider + Exact Time)</div>
           <label class="upload-box" style="margin-bottom:8px;">
             <input type="file" id="audioInput" accept="audio/*" />
             <div class="label">Upload Background Song</div>
@@ -156,8 +157,20 @@
             <div class="range-meta">
               <span>Start: <strong id="bgmStartLabel">0:00</strong></span>
               <span>End: <strong id="bgmEndLabel">0:00</strong></span>
-              <span>Clip: <strong id="bgmClipLabel">0s</strong></span>
+              <span>Clip: <strong id="bgmClipLabel">0.0s</strong></span>
             </div>
+
+            <div class="time-inputs">
+              <div class="time-field">
+                <label for="bgmStartInput">Start Time (MM:SS or sec)</label>
+                <input type="text" id="bgmStartInput" value="0:00" placeholder="0:00" disabled />
+              </div>
+              <div class="time-field">
+                <label for="bgmEndInput">End Time (MM:SS or sec)</label>
+                <input type="text" id="bgmEndInput" value="0:30" placeholder="0:30" disabled />
+              </div>
+            </div>
+
             <div class="control" style="margin-bottom:2px;">
               <div class="control-row"><span>Music Start Slider</span></div>
               <input type="range" id="bgmStartSlider" min="0" max="10" step="0.1" value="0" disabled />
@@ -249,7 +262,7 @@
           <a id="downloadLink" class="btn btn-primary" style="display:none; text-decoration:none;">Download File</a>
         </div>
         <div class="note">
-          Note: Browser security blocks direct recording of system SpeechSynthesis audio inside exported video files. Preview plays music + voice together from the Play button; for guaranteed burned voiceover inside the downloaded file, upload a voiceover MP3/WAV track.
+          Tip: Start/End ma <code>0:15</code> ke <code>15.5</code> lakhi ne Enter/Tab dabavsho to slider pan tyan move thashe. Browser security thi exported video ma system SpeechSynthesis voice direct record nathi thatu; final file ma voice burn karva mate voiceover MP3/WAV upload karo.
         </div>
       </div>
     </div>
@@ -267,8 +280,24 @@
     let audioCtx = null, videoSource = null, bgmSource = null, videoGain = null, bgmGain = null, mixedDest = null;
 
     function fmt(sec) {
-      sec = Math.max(0, Math.floor(sec || 0));
-      return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+      sec = Math.max(0, sec || 0);
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function parseTimeInput(str) {
+      if (!str) return NaN;
+      const clean = String(str).trim();
+      if (clean.includes(':')) {
+        const parts = clean.split(':').map(Number);
+        if (parts.some(isNaN)) return NaN;
+        if (parts.length === 2) return parts[0] * 60 + parts[1];
+        if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        return NaN;
+      }
+      const n = Number(clean);
+      return isNaN(n) ? NaN : n;
     }
 
     function estimateVoiceDuration() {
@@ -276,8 +305,21 @@
       if (!txt) return 0;
       const words = txt.split(/\s+/).filter(Boolean).length;
       const rate = Math.max(0.6, parseFloat($('ttsRate').value) || 1.0);
-      // ~2.3 words/sec baseline for Indic/English speech
       return Math.max(1.2, (words / 2.3) / rate);
+    }
+
+    function getSongRange() {
+      if (!audioEl || !isFinite(audioEl.duration)) return { start: 0, end: 10, clip: 10 };
+      const start = Math.max(0, parseFloat($('bgmStartSlider').value) || 0);
+      const end = Math.max(start + 0.5, parseFloat($('bgmEndSlider').value) || audioEl.duration);
+      return { start, end, clip: end - start };
+    }
+
+    function getDuration() {
+      if (audioEl && isFinite(audioEl.duration)) return getSongRange().clip;
+      if (mediaType === 'video' && videoEl && isFinite(videoEl.duration)) return videoEl.duration;
+      const voiceEst = estimateVoiceDuration();
+      return voiceEst > 0 ? Math.max(5, Math.ceil(voiceEst)) : 10;
     }
 
     function updateVoiceStats() {
@@ -291,34 +333,50 @@
       if (est > 0 && audioEl && isFinite(audioEl.duration)) {
         const clip = getSongRange().clip;
         $('syncHintLabel').textContent = est > clip
-          ? `Voice (~${est.toFixed(1)}s) is longer than song clip (${clip.toFixed(1)}s)`
-          : `Fits inside song clip (${clip.toFixed(1)}s)`;
+          ? `Voice (~${est.toFixed(1)}s) > Song clip (${clip.toFixed(1)}s)`
+          : `Fits in song clip (${clip.toFixed(1)}s)`;
       } else {
         $('syncHintLabel').textContent = 'Play button plays Music + Voice together';
       }
       syncScrubber();
     }
 
-    function getSongRange() {
-      if (!audioEl || !isFinite(audioEl.duration)) return { start: 0, end: 10, clip: 10 };
-      const start = Math.max(0, parseFloat($('bgmStartSlider').value) || 0);
-      const end = Math.max(start + 1, parseFloat($('bgmEndSlider').value) || audioEl.duration);
-      return { start, end, clip: end - start };
-    }
-
-    function getDuration() {
-      if (audioEl && isFinite(audioEl.duration)) return getSongRange().clip;
-      if (mediaType === 'video' && videoEl && isFinite(videoEl.duration)) return videoEl.duration;
-      const voiceEst = estimateVoiceDuration();
-      return voiceEst > 0 ? Math.max(5, Math.ceil(voiceEst)) : 10;
-    }
-
-    function updateSongLabels() {
+    function syncRangeUI(updateInputs = true) {
       const r = getSongRange();
       $('bgmStartLabel').textContent = fmt(r.start);
       $('bgmEndLabel').textContent = fmt(r.end);
       $('bgmClipLabel').textContent = `${r.clip.toFixed(1)}s`;
+      if (updateInputs) {
+        $('bgmStartInput').value = fmt(r.start);
+        $('bgmEndInput').value = fmt(r.end);
+      }
       updateVoiceStats();
+    }
+
+    function applyManualStartInput() {
+      if (!audioEl || !isFinite(audioEl.duration)) return;
+      const parsed = parseTimeInput($('bgmStartInput').value);
+      if (isNaN(parsed)) { syncRangeUI(true); return; }
+      const maxDur = audioEl.duration;
+      const start = Math.max(0, Math.min(parsed, maxDur - 0.5));
+      $('bgmStartSlider').value = start;
+      let end = parseFloat($('bgmEndSlider').value);
+      if (end <= start + 0.5) {
+        end = Math.min(maxDur, start + 5);
+        $('bgmEndSlider').value = end;
+      }
+      syncRangeUI(true);
+    }
+
+    function applyManualEndInput() {
+      if (!audioEl || !isFinite(audioEl.duration)) return;
+      const parsed = parseTimeInput($('bgmEndInput').value);
+      if (isNaN(parsed)) { syncRangeUI(true); return; }
+      const maxDur = audioEl.duration;
+      const start = parseFloat($('bgmStartSlider').value) || 0;
+      const end = Math.max(start + 0.5, Math.min(parsed, maxDur));
+      $('bgmEndSlider').value = end;
+      syncRangeUI(true);
     }
 
     function syncScrubber() {
@@ -439,17 +497,14 @@
       if (bgmGain) bgmGain.gain.value = $('bgmVol').value / 100;
       audioEl.currentTime = r.start;
       audioEl.play().catch(() => {});
-      $('status').textContent = `Playing song segment: ${fmt(r.start)} → ${fmt(r.end)}`;
+      $('status').textContent = `Playing song range: ${fmt(r.start)} → ${fmt(r.end)}`;
       songPreviewTimer = setTimeout(() => {
         audioEl.pause();
-        $('status').textContent = 'Song segment preview finished.';
+        $('status').textContent = 'Song range preview finished.';
       }, r.clip * 1000);
     });
 
-    $('stopSongBtn').addEventListener('click', () => {
-      stopAll();
-      $('status').textContent = 'Stopped.';
-    });
+    $('stopSongBtn').addEventListener('click', () => { stopAll(); $('status').textContent = 'Stopped.'; });
 
     $('mediaInput').addEventListener('change', (e) => {
       const f = e.target.files[0];
@@ -498,27 +553,34 @@
       bgmSource = null; bgmGain = null;
       audioEl.onloadedmetadata = () => {
         const dur = audioEl.duration;
-        $('bgmStartSlider').max = Math.max(0, dur - 1);
+        $('bgmStartSlider').max = Math.max(0, dur - 0.5);
         $('bgmEndSlider').max = dur;
         $('bgmStartSlider').value = 0;
         $('bgmEndSlider').value = Math.min(dur, 30);
-        $('bgmStartSlider').disabled = $('bgmEndSlider').disabled = $('previewSongBtn').disabled = $('stopSongBtn').disabled = false;
-        updateSongLabels();
+        $('bgmStartSlider').disabled = $('bgmEndSlider').disabled =
+        $('bgmStartInput').disabled = $('bgmEndInput').disabled =
+        $('previewSongBtn').disabled = $('stopSongBtn').disabled = false;
+        syncRangeUI(true);
       };
     });
 
     $('bgmStartSlider').addEventListener('input', () => {
       const s = parseFloat($('bgmStartSlider').value);
       const e = parseFloat($('bgmEndSlider').value);
-      if (e <= s + 1) $('bgmEndSlider').value = Math.min(parseFloat($('bgmEndSlider').max), s + 1);
-      updateSongLabels();
+      if (e <= s + 0.5) $('bgmEndSlider').value = Math.min(parseFloat($('bgmEndSlider').max), s + 0.5);
+      syncRangeUI(true);
     });
     $('bgmEndSlider').addEventListener('input', () => {
       const s = parseFloat($('bgmStartSlider').value);
       const e = parseFloat($('bgmEndSlider').value);
-      if (e <= s + 1) $('bgmStartSlider').value = Math.max(0, e - 1);
-      updateSongLabels();
+      if (e <= s + 0.5) $('bgmStartSlider').value = Math.max(0, e - 0.5);
+      syncRangeUI(true);
     });
+
+    $('bgmStartInput').addEventListener('change', applyManualStartInput);
+    $('bgmEndInput').addEventListener('change', applyManualEndInput);
+    $('bgmStartInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') applyManualStartInput(); });
+    $('bgmEndInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') applyManualEndInput(); });
 
     $('origVol').addEventListener('input', () => { $('origVolVal').textContent = `${$('origVol').value}%`; if (videoGain) videoGain.gain.value = $('origVol').value / 100; });
     $('bgmVol').addEventListener('input', () => { $('bgmVolVal').textContent = `${$('bgmVol').value}%`; if (bgmGain) bgmGain.gain.value = $('bgmVol').value / 100; });
