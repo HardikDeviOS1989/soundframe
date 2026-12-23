@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SoundFrame Studio — Full TTS, Music Range & Synced Subtitles</title>
+  <title>SoundFrame Studio — Full Google Hindi TTS, Music Range & Synced Subtitles</title>
   <style>
     :root {
       --bg: #0b1110; --card: #121c1a; --card-2: #182623; --border: #233833;
@@ -66,7 +66,7 @@
         <div class="logo">SF</div>
         <div>
           <h1>SoundFrame Studio</h1>
-          <p>Full TTS Voice • Music Range Slider + Time • Burned Voice/BGM Export</p>
+          <p>Google (hi-IN) Priority • Comma-Safe Hindi TTS • Music Range & Synced Subtitles</p>
         </div>
       </div>
       <div class="badge">Full Version</div>
@@ -150,6 +150,7 @@
           <textarea id="ttsText" placeholder="Yahan text lakho... (जैसे: आज हम एक खास बात सीखेंगे)"></textarea>
           <div class="actions" style="margin-top:6px;">
             <button class="btn btn-secondary" id="speakTestBtn">🗣 Speak Test</button>
+            <button class="btn btn-secondary" id="reloadVoicesBtn">🔄 Reload Voices</button>
           </div>
           <label class="check-row"><input type="checkbox" id="enableTtsOnPlay" checked /> Play button sathe TTS voice bolavo</label>
           <label class="check-row"><input type="checkbox" id="liveCaptions" checked /> Live Word Color Change (Green / Gold / White)</label>
@@ -207,7 +208,7 @@
           <a id="downloadLink" class="btn btn-primary" style="display:none; text-decoration:none;">Download File</a>
         </div>
         <div class="note">
-          Browser TTS plays in preview; for guaranteed voice inside the downloaded video file, upload a Voiceover Audio file (MP3/WAV/M4A).
+          Use <strong>Google Chrome</strong> to see <code>Google हिन्दी (hi-IN)</code> in the dropdown. Browser TTS plays in preview; upload a Voiceover Audio file (MP3/WAV/M4A) so voice is included in the exported video.
         </div>
       </div>
     </div>
@@ -222,7 +223,7 @@
     let isPlaying = false, isExporting = false, currentTime = 0, lastTick = 0, rafId = null;
     let audioCtx = null, mixedDest = null;
     let bgmGraph = null, voiceGraph = null, videoGraph = null;
-    let availableVoices = [], activeWordIndex = -1, speechStartTime = 0;
+    let availableVoices = [], activeWordIndex = -1, speechStartTime = 0, speechSession = 0;
 
     const fmt = (s) => `${Math.floor(Math.max(0, s)/60)}:${String(Math.floor(Math.max(0, s)%60)).padStart(2,'0')}`;
     const parseT = (str) => {
@@ -257,12 +258,18 @@
       sel.innerHTML = '';
 
       const matched = availableVoices.filter(v =>
+        v.lang.toLowerCase() === lang.toLowerCase() ||
         v.lang.toLowerCase().startsWith(prefix) ||
-        (prefix === 'hi' && v.name.toLowerCase().includes('hindi')) ||
-        (prefix === 'gu' && v.name.toLowerCase().includes('gujarati'))
+        (prefix === 'hi' && /hindi|हिन्दी/i.test(v.name)) ||
+        (prefix === 'gu' && /gujarati|ગુજરાતી/i.test(v.name))
       );
-      const list = (matched.length ? matched : availableVoices)
-        .sort((a, b) => scoreVoice(b, profile) - scoreVoice(a, profile));
+
+      const list = (matched.length ? matched : availableVoices).sort((a, b) => {
+        const aGoogle = /google/i.test(a.name) ? 1 : 0;
+        const bGoogle = /google/i.test(b.name) ? 1 : 0;
+        if (aGoogle !== bGoogle) return bGoogle - aGoogle;
+        return scoreVoice(b, profile) - scoreVoice(a, profile);
+      });
 
       list.forEach((v) => {
         const opt = document.createElement('option');
@@ -270,52 +277,83 @@
         opt.textContent = `${v.name} (${v.lang})`;
         sel.appendChild(opt);
       });
-      if (list[0]) sel.value = String(availableVoices.indexOf(list[0]));
+
+      const bestGoogle = list.find(v => /google/i.test(v.name) && v.lang.toLowerCase().startsWith(prefix));
+      const best = bestGoogle || list[0];
+      if (best) sel.value = String(availableVoices.indexOf(best));
+
+      if (prefix === 'hi' && !matched.some(v => v.lang.toLowerCase().startsWith('hi'))) {
+        $('status').textContent = 'No Hindi voice detected in this browser. Open in Google Chrome or add Hindi voice in Mac System Settings.';
+      }
     }
 
     if ('speechSynthesis' in window) {
       loadVoices();
       window.speechSynthesis.onvoiceschanged = loadVoices;
+      setTimeout(loadVoices, 500);
+      setTimeout(loadVoices, 1500);
+    }
+
+    function normalizeSpeechText(text) {
+      return text.replace(/[,،؛;]+/g, ' ').replace(/\s+/g, ' ').trim();
     }
 
     function splitChunks(text) {
-      return text.split(/(?<=[।.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
+      const clean = normalizeSpeechText(text);
+      const parts = clean.split(/(?<=[।.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
+      return parts.length ? parts : (clean ? [clean] : []);
     }
 
     function speakTts() {
-      const txt = $('ttsText').value.trim();
-      if (!txt || !('speechSynthesis' in window)) return;
+      const raw = $('ttsText').value.trim();
+      if (!raw || !('speechSynthesis' in window)) return;
+      speechSession += 1;
+      const sessionId = speechSession;
       window.speechSynthesis.cancel();
+
       const voices = window.speechSynthesis.getVoices() || availableVoices;
       const idx = parseInt($('ttsVoice').value, 10);
       const chosen = (!isNaN(idx) && voices[idx]) ? voices[idx] : null;
       const rate = parseFloat($('ttsRate').value) || 0.95;
       const pitch = parseFloat($('ttsPitch').value) || 1.12;
 
-      const chunks = splitChunks(txt);
-      let offset = 0;
+      const chunks = splitChunks(raw);
+      const totalWords = raw.split(/\s+/).filter(Boolean).length;
       speechStartTime = performance.now();
-      const totalWords = txt.split(/\s+/).filter(Boolean).length;
 
-      chunks.forEach((chunk) => {
+      function speakNext(chunkIndex, wordOffset) {
+        if (sessionId !== speechSession) return;
+        if (chunkIndex >= chunks.length) return;
+        const chunk = chunks[chunkIndex];
         const words = chunk.split(/\s+/).filter(Boolean);
-        const startOffset = offset;
-        offset += words.length;
+
         const u = new SpeechSynthesisUtterance(chunk);
         u.lang = chosen ? chosen.lang : $('ttsLang').value;
         if (chosen) u.voice = chosen;
         u.rate = rate;
         u.pitch = pitch;
-        u.onstart = () => { activeWordIndex = startOffset; };
+
+        u.onstart = () => {
+          if (sessionId === speechSession) activeWordIndex = wordOffset;
+        };
         u.onboundary = (ev) => {
+          if (sessionId !== speechSession) return;
           if (ev.name === 'word') {
             const prefix = chunk.slice(0, ev.charIndex || 0).trim();
             const localIdx = prefix ? prefix.split(/\s+/).length : 0;
-            activeWordIndex = Math.min(totalWords - 1, startOffset + localIdx);
+            activeWordIndex = Math.min(totalWords - 1, wordOffset + localIdx);
           }
         };
+        u.onend = () => {
+          if (sessionId === speechSession) speakNext(chunkIndex + 1, wordOffset + words.length);
+        };
+        u.onerror = () => {
+          if (sessionId === speechSession) speakNext(chunkIndex + 1, wordOffset + words.length);
+        };
         window.speechSynthesis.speak(u);
-      });
+      }
+
+      speakNext(0, 0);
     }
 
     function updateTracksLabel() {
@@ -477,13 +515,14 @@
     }
 
     function stopAll() {
-      isPlaying = false; activeWordIndex = -1; $('activeWordLabel').textContent = '-';
+      isPlaying = false; speechSession += 1; activeWordIndex = -1; $('activeWordLabel').textContent = '-';
       $('playBtn').textContent = '▶ Play';
       if (videoEl) videoEl.pause(); if (bgmEl) bgmEl.pause(); if (voiceEl) voiceEl.pause();
       if (rafId) cancelAnimationFrame(rafId); window.speechSynthesis.cancel();
     }
 
     $('ttsLang').addEventListener('change', loadVoices);
+    $('reloadVoicesBtn').addEventListener('click', () => { loadVoices(); $('status').textContent = `Voices refreshed (${availableVoices.length} found).`; });
     $('voiceProfile').addEventListener('change', () => {
       const p = $('voiceProfile').value;
       $('ttsPitch').value = p === 'men' ? '0.82' : p === 'children' ? '1.35' : '1.12';
@@ -568,7 +607,7 @@
       if (mediaType === 'video' && videoEl) { videoEl.currentTime = currentTime % Math.max(0.1, videoEl.duration || 1); videoEl.play().catch(()=>{}); }
       if (voiceEl) { voiceEl.currentTime = Math.min(currentTime, voiceEl.duration || 0); voiceEl.play().catch(()=>{}); }
       if (bgmEl) { bgmEl.currentTime = Math.min(r.start + currentTime, r.end); bgmEl.play().catch(()=>{}); }
-      if ($('enableTtsOnPlay').checked) speakTts();
+      if ($('enableTtsOnPlay').checked) { isPlaying = true; speakTts(); }
 
       isPlaying = true; $('playBtn').textContent = '⏸ Pause'; lastTick = performance.now();
       const tick = (now) => {
