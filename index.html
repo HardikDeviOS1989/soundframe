@@ -3,127 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SoundFrame Studio — Men/Women/Children Voice & Export</title>
+  <title>SoundFrame Studio — Voice + Music + Video Export</title>
   <style>
     :root {
-      --bg: #0b1110;
-      --card: #121c1a;
-      --card-2: #182623;
-      --border: #233833;
-      --text: #eef7f4;
-      --muted: #93b0a8;
-      --accent: #10b981;
-      --gold: #f5b942;
+      --bg: #0b1110; --card: #121c1a; --card-2: #182623; --border: #233833;
+      --text: #eef7f4; --muted: #93b0a8; --accent: #10b981; --gold: #f5b942;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body {
-      background: radial-gradient(circle at top right, #122923, var(--bg) 55%);
-      color: var(--text); min-height: 100vh; padding: 18px;
-    }
-
+    body { background: radial-gradient(circle at top right, #122923, var(--bg) 55%); color: var(--text); min-height: 100vh; padding: 18px; }
     .container { max-width: 1180px; margin: 0 auto; }
-    header {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-      margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
-    }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .logo {
-      width: 40px; height: 40px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--gold));
-      display: grid; place-items: center; font-weight: 800; color: #07120f; font-size: 18px;
-    }
+    .logo { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--gold)); display: grid; place-items: center; font-weight: 800; color: #07120f; font-size: 18px; }
     header h1 { font-size: 1.3rem; }
     header p { color: var(--muted); font-size: 0.84rem; }
-    .badge {
-      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #6ee7b7; padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
-    }
-
+    .badge { background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7; padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
     .grid { display: grid; grid-template-columns: 430px 1fr; gap: 18px; }
     @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
-
-    .panel {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 16px; display: flex; flex-direction: column; gap: 14px;
-    }
-    .section-title {
-      font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.8px;
-      color: var(--gold); font-weight: 700; margin-bottom: 6px;
-    }
-
-    .upload-box {
-      border: 1.5px dashed var(--border); background: var(--card-2); border-radius: 12px;
-      padding: 12px; text-align: center; cursor: pointer; display: block; transition: 0.2s;
-    }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .section-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--gold); font-weight: 700; margin-bottom: 6px; }
+    .upload-box { border: 1.5px dashed var(--border); background: var(--card-2); border-radius: 12px; padding: 11px; text-align: center; cursor: pointer; display: block; transition: 0.2s; margin-bottom: 8px; }
     .upload-box:hover { border-color: var(--accent); background: #1c2e2a; }
     .upload-box input { display: none; }
-    .upload-box .label { font-weight: 600; font-size: 0.9rem; margin-bottom: 3px; }
-    .upload-box .sub { font-size: 0.75rem; color: var(--muted); word-break: break-all; }
-
+    .upload-box .label { font-weight: 600; font-size: 0.88rem; margin-bottom: 2px; }
+    .upload-box .sub { font-size: 0.74rem; color: var(--muted); word-break: break-all; }
     .control { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
-    .control-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; }
+    .control-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.83rem; }
     .val { color: var(--accent); font-weight: 600; }
-
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    input[type="number"], input[type="text"], select, textarea {
-      width: 100%; background: var(--card-2); border: 1px solid var(--border);
-      color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 0.86rem; outline: none;
-    }
-    textarea { min-height: 76px; resize: vertical; }
+    input[type="number"], input[type="text"], select, textarea { width: 100%; background: var(--card-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; outline: none; }
+    textarea { min-height: 66px; resize: vertical; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-
-    .check-row {
-      display: flex; align-items: center; gap: 8px;
-      font-size: 0.84rem; color: var(--text); cursor: pointer; margin-top: 6px;
-    }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.83rem; color: var(--text); cursor: pointer; margin-top: 6px; }
     .check-row input { accent-color: var(--accent); width: 16px; height: 16px; }
-
-    .range-box {
-      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px;
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .range-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
+    .range-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .range-meta { display: flex; justify-content: space-between; font-size: 0.79rem; color: var(--muted); }
     .range-meta strong { color: var(--gold); }
-
     .time-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .time-field { display: flex; flex-direction: column; gap: 4px; }
-    .time-field label { font-size: 0.76rem; color: var(--muted); }
-
-    .preview-wrap {
-      background: #050807; border: 1px solid var(--border); border-radius: 14px;
-      min-height: 360px; display: grid; place-items: center; overflow: hidden; padding: 12px;
-    }
+    .time-field label { font-size: 0.75rem; color: var(--muted); display: block; margin-bottom: 3px; }
+    .preview-wrap { background: #050807; border: 1px solid var(--border); border-radius: 14px; min-height: 360px; display: grid; place-items: center; overflow: hidden; padding: 12px; }
     canvas { max-width: 100%; max-height: 460px; border-radius: 8px; background: #000; }
     .placeholder { color: var(--muted); text-align: center; padding: 20px; font-size: 0.9rem; }
-
-    .transport {
-      display: flex; align-items: center; gap: 10px; background: var(--card-2);
-      padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);
-    }
-
-    .btn {
-      border: none; border-radius: 10px; padding: 9px 14px; font-weight: 700;
-      font-size: 0.86rem; cursor: pointer; transition: 0.2s;
-    }
+    .transport { display: flex; align-items: center; gap: 10px; background: var(--card-2); padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); }
+    .btn { border: none; border-radius: 10px; padding: 9px 14px; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
     .btn-primary { background: var(--accent); color: #05130f; }
     .btn-gold { background: var(--gold); color: #1a1202; }
     .btn-secondary { background: #233833; color: var(--text); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .progress-wrap {
-      background: var(--card-2); border-radius: 10px; overflow: hidden;
-      height: 10px; border: 1px solid var(--border); display: none;
-    }
+    .progress-wrap { background: var(--card-2); border-radius: 10px; overflow: hidden; height: 10px; border: 1px solid var(--border); display: none; }
     .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--gold)); }
     .status { font-size: 0.83rem; color: var(--muted); min-height: 18px; }
     .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .note { font-size: 0.76rem; color: var(--muted); line-height: 1.4; }
-    .pill-info {
-      display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-      font-size: 0.78rem; color: var(--muted); background: var(--card-2);
-      border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
-    }
+    .note { font-size: 0.76rem; color: var(--muted); line-height: 1.45; }
+    .pill-info { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
     .pill-info strong { color: #6ee7b7; }
   </style>
 </head>
@@ -134,10 +66,10 @@
         <div class="logo">SF</div>
         <div>
           <h1>SoundFrame Studio</h1>
-          <p>Men / Women / Children Voice • Music Slider • Live Captions & Export</p>
+          <p>Burned Voice MP3 + Background Song + Video Export</p>
         </div>
       </div>
-      <div class="badge">100% Client-Side</div>
+      <div class="badge">Voice + BGM Mix</div>
     </header>
 
     <div class="grid">
@@ -152,114 +84,73 @@
         </div>
 
         <div>
-          <div class="section-title">2. Background Music (Slider + Exact Time)</div>
-          <label class="upload-box" for="audioInput" style="margin-bottom:8px;">
+          <div class="section-title">2. Voice File (Burned in Export) & BGM</div>
+          <label class="upload-box" for="voiceInput">
+            <input type="file" id="voiceInput" accept="audio/*" />
+            <div class="label">Upload Voiceover Audio (MP3 / WAV / M4A)</div>
+            <div class="sub" id="voiceName">Required so exported video includes voice</div>
+          </label>
+
+          <label class="upload-box" for="audioInput">
             <input type="file" id="audioInput" accept="audio/*" />
-            <div class="label">Upload Background Song</div>
+            <div class="label">Upload Background Music (BGM)</div>
             <div class="sub" id="audioName">MP3, WAV, M4A, AAC</div>
           </label>
 
           <div class="range-box">
             <div class="range-meta">
-              <span>Start: <strong id="bgmStartLabel">0:00</strong></span>
+              <span>BGM Start: <strong id="bgmStartLabel">0:00</strong></span>
               <span>End: <strong id="bgmEndLabel">0:00</strong></span>
               <span>Clip: <strong id="bgmClipLabel">0.0s</strong></span>
             </div>
-
             <div class="time-inputs">
               <div class="time-field">
-                <label for="bgmStartInput">Start Time (MM:SS or sec)</label>
-                <input type="text" id="bgmStartInput" value="0:00" placeholder="0:00" disabled />
+                <label for="bgmStartInput">Start (MM:SS)</label>
+                <input type="text" id="bgmStartInput" value="0:00" disabled />
               </div>
               <div class="time-field">
-                <label for="bgmEndInput">End Time (MM:SS or sec)</label>
-                <input type="text" id="bgmEndInput" value="0:30" placeholder="0:30" disabled />
+                <label for="bgmEndInput">End (MM:SS)</label>
+                <input type="text" id="bgmEndInput" value="0:30" disabled />
               </div>
             </div>
-
-            <div class="control" style="margin-bottom:2px;">
-              <div class="control-row"><span>Music Start Slider</span></div>
-              <input type="range" id="bgmStartSlider" min="0" max="10" step="0.1" value="0" disabled />
-            </div>
-            <div class="control" style="margin-bottom:2px;">
-              <div class="control-row"><span>Music End Slider</span></div>
-              <input type="range" id="bgmEndSlider" min="0" max="10" step="0.1" value="10" disabled />
-            </div>
-            <div class="actions">
-              <button class="btn btn-secondary" id="previewSongBtn" disabled>🎧 Play Selected Song Range</button>
-              <button class="btn btn-secondary" id="stopSongBtn" disabled>⏹ Stop</button>
-            </div>
+            <input type="range" id="bgmStartSlider" min="0" max="10" step="0.1" value="0" disabled />
+            <input type="range" id="bgmEndSlider" min="0" max="10" step="0.1" value="10" disabled />
           </div>
         </div>
 
         <div>
-          <div class="section-title">3. Voice Profile & Live Captions</div>
+          <div class="section-title">3. Captions & Voice Profile Preview</div>
           <div class="row-2" style="margin-bottom:6px;">
             <select id="ttsLang">
               <option value="hi-IN">Hindi (हिन्दी)</option>
               <option value="gu-IN">Gujarati (ગુજરાતી)</option>
               <option value="en-IN">English (India)</option>
-              <option value="en-US">English (US)</option>
             </select>
             <select id="voiceProfile">
-              <option value="women">Women (Female)</option>
-              <option value="men">Men (Male)</option>
-              <option value="children">Children (Kid)</option>
+              <option value="women">Women</option>
+              <option value="men">Men</option>
+              <option value="children">Children</option>
             </select>
           </div>
-
-          <div class="control" style="margin-top:6px;">
-            <div class="control-row"><span>Detected / Selected Voice</span></div>
-            <select id="ttsVoice"></select>
-          </div>
-
-          <div class="row-2">
-            <div class="control">
-              <div class="control-row"><span>Speed</span><span class="val" id="ttsRateVal">0.95x</span></div>
-              <input type="range" id="ttsRate" min="0.65" max="1.35" step="0.05" value="0.95" />
-            </div>
-            <div class="control">
-              <div class="control-row"><span>Pitch (Sur)</span><span class="val" id="ttsPitchVal">1.12</span></div>
-              <input type="range" id="ttsPitch" min="0.7" max="1.45" step="0.05" value="1.12" />
-            </div>
-          </div>
-
-          <textarea id="ttsText" placeholder="Yahan text lakho... (जैसे: आज हम एक खास बात सीखेंगे)"></textarea>
-
-          <label class="check-row">
-            <input type="checkbox" id="liveCaptions" checked /> Bolta Jay Tem Niche Lakhatu Jay (Live Highlight)
-          </label>
-          <label class="check-row">
-            <input type="checkbox" id="textFade" checked /> Text Fade In / Out (1.2s)
-          </label>
-          <label class="check-row">
-            <input type="checkbox" id="captureTabAudio" /> Export Ma Tab Voice Capture Karvo (Chrome Share Popup)
-          </label>
-
-          <div class="pill-info" style="margin-top:6px;">
-            <span>Script Length: <strong id="voiceDurLabel">0.0s</strong></span>
-            <span>Words: <strong id="voiceWordsLabel">0</strong></span>
-          </div>
-
-          <div class="control" style="margin-top:8px;">
-            <div class="control-row"><span>Voice Volume</span><span class="val" id="ttsVolVal">100%</span></div>
-            <input type="range" id="ttsVol" min="0" max="150" value="100" />
-          </div>
+          <textarea id="ttsText" placeholder="Caption text for live karaoke overlay..."></textarea>
+          <label class="check-row"><input type="checkbox" id="previewTts" /> Preview Browser TTS (Preview Only)</label>
+          <label class="check-row"><input type="checkbox" id="liveCaptions" checked /> Live Word Highlight</label>
+          <label class="check-row"><input type="checkbox" id="textFade" checked /> Caption Fade In / Out</label>
         </div>
 
         <div>
           <div class="section-title">4. Volumes & Frame</div>
-          <div class="control" id="origVolWrap" style="display:none;">
-            <div class="control-row"><span>Original Video Audio</span><span class="val" id="origVolVal">100%</span></div>
-            <input type="range" id="origVol" min="0" max="150" value="100" />
+          <div class="control">
+            <div class="control-row"><span>Voice Volume</span><span class="val" id="voiceVolVal">120%</span></div>
+            <input type="range" id="voiceVol" min="0" max="180" value="120" />
           </div>
           <div class="control">
-            <div class="control-row"><span>Background Music Volume</span><span class="val" id="bgmVolVal">70%</span></div>
-            <input type="range" id="bgmVol" min="0" max="150" value="70" />
+            <div class="control-row"><span>BGM Volume</span><span class="val" id="bgmVolVal">45%</span></div>
+            <input type="range" id="bgmVol" min="0" max="150" value="45" />
           </div>
           <div class="row-2">
             <select id="ratio">
-              <option value="9:16">9:16 (Reels/Shorts)</option>
+              <option value="9:16">9:16 (Reels)</option>
               <option value="16:9">16:9 (YouTube)</option>
               <option value="1:1">1:1 (Square)</option>
               <option value="auto">Auto</option>
@@ -273,35 +164,28 @@
       </div>
 
       <div class="panel">
-        <div class="section-title" style="margin-bottom:0;">Live Preview & Segment Export</div>
+        <div class="section-title" style="margin-bottom:0;">Live Preview & Export</div>
         <div class="preview-wrap">
-          <div class="placeholder" id="placeholder">Upload an image or video to preview.</div>
+          <div class="placeholder" id="placeholder">Upload an image or video to start.</div>
           <canvas id="canvas" style="display:none;"></canvas>
         </div>
-
         <div class="transport">
           <button class="btn btn-secondary" id="playBtn" disabled>▶ Play</button>
           <input type="range" id="scrubber" min="0" max="10" step="0.05" value="0" disabled />
           <span id="timeLabel" style="font-size:0.82rem; color:var(--muted); min-width:86px; text-align:right;">0:00 / 0:00</span>
         </div>
-
         <div class="pill-info">
-          <span>Video Length: <strong id="videoTotalDurLabel">0.0s</strong></span>
           <span>Active Word: <strong id="activeWordLabel">-</strong></span>
+          <span>Audio Tracks: <strong id="tracksStatus">None</strong></span>
         </div>
-
-        <div class="progress-wrap" id="progressWrap">
-          <div class="progress-bar" id="progressBar"></div>
-        </div>
-
+        <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
         <div class="status" id="status">Ready.</div>
-
         <div class="actions">
-          <button class="btn btn-gold" id="exportBtn" disabled>⬇ Export Video</button>
+          <button class="btn btn-gold" id="exportBtn" disabled>⬇ Export Video (Voice + BGM)</button>
           <a id="downloadLink" class="btn btn-primary" style="display:none; text-decoration:none;">Download File</a>
         </div>
         <div class="note">
-          Why downloaded video had only music: Browser security blocks direct recording of OS SpeechSynthesis audio. Check <strong>Export Ma Tab Voice Capture Karvo</strong> during export and share this browser tab with audio enabled (or upload a pre-recorded voiceover MP3/WAV) to include voice in the downloaded file.
+          Browser security blocks direct recording of OS SpeechSynthesis audio inside exported files. Upload a <strong>Voiceover Audio file</strong> above so both voice and background music are mixed into the downloaded file.
         </div>
       </div>
     </div>
@@ -311,531 +195,266 @@
     const $ = (id) => document.getElementById(id);
     const canvas = $('canvas'), ctx = canvas.getContext('2d');
 
-    let mediaType = null, imgEl = null, videoEl = null, audioEl = null;
-    let mediaUrl = null, audioUrl = null;
+    let mediaType = null, imgEl = null, videoEl = null, bgmEl = null, voiceEl = null;
+    let mediaUrl = null, bgmUrl = null, voiceUrl = null;
     let isPlaying = false, isExporting = false, currentTime = 0, lastTick = 0, rafId = null;
-    let songPreviewTimer = null;
+    let audioCtx = null, mixedDest = null;
+    let bgmGraph = null, voiceGraph = null;
 
-    let audioCtx = null, videoSource = null, bgmSource = null, videoGain = null, bgmGain = null, mixedDest = null;
-    let availableVoices = [], activeWordIndex = -1, speechStartTime = 0;
-
-    function scoreVoiceForProfile(voice, profile) {
-      const name = (voice.name || '').toLowerCase();
-      let score = 0;
-      if (profile === 'men') {
-        if (/male|man|rishi|hemant|prabhat|david|mark|daniel|george|arthur|alex/.test(name)) score += 10;
-        if (/female|woman|zira|aria|neerja|swara|heera|samantha|victoria|karen|kid|child/.test(name)) score -= 10;
-      } else if (profile === 'women') {
-        if (/female|woman|zira|aria|neerja|swara|heera|samantha|victoria|karen|lekha|priya/.test(name)) score += 10;
-        if (/male|man|rishi|hemant|prabhat|david|mark|daniel/.test(name)) score -= 10;
-      } else if (profile === 'children') {
-        if (/kid|child|junior|boy|girl|youth/.test(name)) score += 12;
-        if (/female|woman|aria|samantha|zira/.test(name)) score += 4;
-      }
-      return score;
-    }
-
-    function applyProfileDefaults() {
-      const profile = $('voiceProfile').value;
-      if (profile === 'men') {
-        $('ttsPitch').value = '0.82';
-        $('ttsRate').value = '0.92';
-      } else if (profile === 'women') {
-        $('ttsPitch').value = '1.12';
-        $('ttsRate').value = '0.95';
-      } else {
-        $('ttsPitch').value = '1.35';
-        $('ttsRate').value = '1.05';
-      }
-      $('ttsRateVal').textContent = `${Number($('ttsRate').value).toFixed(2)}x`;
-      $('ttsPitchVal').textContent = Number($('ttsPitch').value).toFixed(2);
-      loadVoices();
-      updateVoiceStats();
-    }
-
-    function loadVoices() {
-      if (!('speechSynthesis' in window)) return;
-      availableVoices = window.speechSynthesis.getVoices() || [];
-      const lang = $('ttsLang').value;
-      const prefix = lang.split('-')[0].toLowerCase();
-      const profile = $('voiceProfile').value;
-
-      const select = $('ttsVoice');
-      select.innerHTML = '';
-
-      const matched = availableVoices.filter(v =>
-        v.lang.toLowerCase().startsWith(prefix) ||
-        (prefix === 'hi' && v.name.toLowerCase().includes('hindi')) ||
-        (prefix === 'gu' && v.name.toLowerCase().includes('gujarati'))
-      );
-      const list = matched.length ? matched : availableVoices;
-
-      const ranked = [...list].sort((a, b) => scoreVoiceForProfile(b, profile) - scoreVoiceForProfile(a, profile));
-      ranked.forEach((v) => {
-        const realIdx = availableVoices.indexOf(v);
-        const opt = document.createElement('option');
-        opt.value = String(realIdx);
-        opt.textContent = `${v.name} (${v.lang})`;
-        select.appendChild(opt);
-      });
-
-      if (ranked[0]) select.value = String(availableVoices.indexOf(ranked[0]));
-    }
-
-    if ('speechSynthesis' in window) {
-      loadVoices();
-      window.speechSynthesis.onvoiceschanged = loadVoices;
-    }
-
-    function getWords() {
-      const txt = $('ttsText').value.trim();
-      return txt ? txt.split(/\s+/).filter(Boolean) : [];
-    }
-
-    function splitTextIntoChunks(text) {
-      return text.split(/(?<=[।.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
-    }
-
-    function fmt(sec) {
-      sec = Math.max(0, sec || 0);
-      const m = Math.floor(sec / 60);
-      const s = Math.floor(sec % 60);
-      return `${m}:${String(s).padStart(2, '0')}`;
-    }
-
-    function parseTimeInput(str) {
+    const fmt = (s) => `${Math.floor(Math.max(0, s)/60)}:${String(Math.floor(Math.max(0, s)%60)).padStart(2,'0')}`;
+    const parseT = (str) => {
       if (!str) return NaN;
-      const clean = String(str).trim();
-      if (clean.includes(':')) {
-        const parts = clean.split(':').map(Number);
-        if (parts.some(isNaN)) return NaN;
-        if (parts.length === 2) return parts[0] * 60 + parts[1];
-        if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-        return NaN;
-      }
-      const n = Number(clean);
-      return isNaN(n) ? NaN : n;
+      if (str.includes(':')) { const [m, s] = str.split(':').map(Number); return (isNaN(m)||isNaN(s)) ? NaN : m*60+s; }
+      return Number(str);
+    };
+
+    function updateTracksLabel() {
+      const parts = [];
+      if (voiceEl) parts.push('Voice');
+      if (bgmEl) parts.push('BGM');
+      $('tracksStatus').textContent = parts.length ? parts.join(' + ') : 'None';
     }
 
-    function estimateVoiceDuration() {
-      const words = getWords();
-      if (!words.length) return 0;
-      const rate = Math.max(0.6, parseFloat($('ttsRate').value) || 0.95);
-      return Math.max(1.2, (words.length / 2.2) / rate);
-    }
-
-    function getSongRange() {
-      if (!audioEl || !isFinite(audioEl.duration)) return { start: 0, end: 10, clip: 10 };
+    function getRange() {
+      if (!bgmEl || !isFinite(bgmEl.duration)) return { start: 0, end: 10, clip: 10 };
       const start = Math.max(0, parseFloat($('bgmStartSlider').value) || 0);
-      const end = Math.max(start + 0.5, parseFloat($('bgmEndSlider').value) || audioEl.duration);
+      const end = Math.max(start + 0.5, parseFloat($('bgmEndSlider').value) || bgmEl.duration);
       return { start, end, clip: end - start };
     }
 
     function getDuration() {
-      if (audioEl && isFinite(audioEl.duration)) return getSongRange().clip;
+      if (voiceEl && isFinite(voiceEl.duration)) return voiceEl.duration;
+      if (bgmEl && isFinite(bgmEl.duration)) return getRange().clip;
       if (mediaType === 'video' && videoEl && isFinite(videoEl.duration)) return videoEl.duration;
-      const voiceEst = estimateVoiceDuration();
-      return voiceEst > 0 ? Math.max(5, Math.ceil(voiceEst)) : 10;
+      return 10;
     }
 
-    function getTextAlpha(t, dur) {
-      if (!$('textFade') || !$('textFade').checked) return 1;
-      const fade = 1.2;
-      let alpha = 1;
-      if (t < fade) alpha = Math.min(alpha, t / fade);
-      if (dur > fade * 2 && dur - t < fade) alpha = Math.min(alpha, (dur - t) / fade);
-      return Math.max(0, Math.min(1, alpha));
-    }
-
-    function updateVoiceStats() {
-      const words = getWords();
-      const est = estimateVoiceDuration();
-      $('voiceWordsLabel').textContent = String(words.length);
-      $('voiceDurLabel').textContent = `${est.toFixed(1)}s`;
-      $('videoTotalDurLabel').textContent = `${getDuration().toFixed(1)}s`;
-      syncScrubber();
-    }
-
-    function syncRangeUI(updateInputs = true) {
-      const r = getSongRange();
+    function syncRange() {
+      const r = getRange();
       $('bgmStartLabel').textContent = fmt(r.start);
       $('bgmEndLabel').textContent = fmt(r.end);
       $('bgmClipLabel').textContent = `${r.clip.toFixed(1)}s`;
-      if (updateInputs) {
-        $('bgmStartInput').value = fmt(r.start);
-        $('bgmEndInput').value = fmt(r.end);
-      }
-      updateVoiceStats();
-    }
-
-    function applyManualStartInput() {
-      if (!audioEl || !isFinite(audioEl.duration)) return;
-      const parsed = parseTimeInput($('bgmStartInput').value);
-      if (isNaN(parsed)) { syncRangeUI(true); return; }
-      const maxDur = audioEl.duration;
-      const start = Math.max(0, Math.min(parsed, maxDur - 0.5));
-      $('bgmStartSlider').value = start;
-      let end = parseFloat($('bgmEndSlider').value);
-      if (end <= start + 0.5) { end = Math.min(maxDur, start + 5); $('bgmEndSlider').value = end; }
-      syncRangeUI(true);
-    }
-
-    function applyManualEndInput() {
-      if (!audioEl || !isFinite(audioEl.duration)) return;
-      const parsed = parseTimeInput($('bgmEndInput').value);
-      if (isNaN(parsed)) { syncRangeUI(true); return; }
-      const maxDur = audioEl.duration;
-      const start = parseFloat($('bgmStartSlider').value) || 0;
-      const end = Math.max(start + 0.5, Math.min(parsed, maxDur));
-      $('bgmEndSlider').value = end;
-      syncRangeUI(true);
-    }
-
-    function syncScrubber() {
+      $('bgmStartInput').value = fmt(r.start);
+      $('bgmEndInput').value = fmt(r.end);
       const dur = getDuration();
       $('scrubber').max = dur;
       $('scrubber').value = Math.min(currentTime, dur);
       $('timeLabel').textContent = `${fmt(currentTime)} / ${fmt(dur)}`;
     }
 
-    function updateCanvasSize() {
+    function updateCanvas() {
       if (!mediaType) return;
-      const srcW = mediaType === 'image' ? imgEl.naturalWidth : videoEl.videoWidth;
-      const srcH = mediaType === 'image' ? imgEl.naturalHeight : videoEl.videoHeight;
-      if (!srcW || !srcH) return;
-      const ratio = $('ratio').value;
-      if (ratio === '9:16') { canvas.width = 720; canvas.height = 1280; }
-      else if (ratio === '16:9') { canvas.width = 1280; canvas.height = 720; }
-      else if (ratio === '1:1') { canvas.width = 1080; canvas.height = 1080; }
-      else {
-        const s = Math.min(1280 / Math.max(srcW, srcH), 1);
-        canvas.width = Math.round((srcW * s) / 2) * 2;
-        canvas.height = Math.round((srcH * s) / 2) * 2;
-      }
+      const w = mediaType === 'image' ? imgEl.naturalWidth : videoEl.videoWidth;
+      const h = mediaType === 'image' ? imgEl.naturalHeight : videoEl.videoHeight;
+      if (!w || !h) return;
+      const r = $('ratio').value;
+      if (r === '9:16') { canvas.width = 720; canvas.height = 1280; }
+      else if (r === '16:9') { canvas.width = 1280; canvas.height = 720; }
+      else if (r === '1:1') { canvas.width = 1080; canvas.height = 1080; }
+      else { const s = Math.min(1280/Math.max(w,h),1); canvas.width = Math.round(w*s/2)*2; canvas.height = Math.round(h*s/2)*2; }
       drawFrame(currentTime);
-    }
-
-    function drawKaraokeCaption(cw, ch, t, dur) {
-      const words = getWords();
-      if (!words.length) return;
-      const alpha = getTextAlpha(t, dur);
-      if (alpha <= 0.01) return;
-
-      let activeIdx = activeWordIndex;
-      if ($('liveCaptions').checked && isPlaying) {
-        const est = Math.max(1, estimateVoiceDuration());
-        const elapsedSpeech = Math.max(0, (performance.now() - speechStartTime) / 1000);
-        const fallbackIdx = Math.min(words.length - 1, Math.floor((elapsedSpeech / est) * words.length));
-        if (activeIdx < 0) activeIdx = fallbackIdx;
-      } else if (!isPlaying) {
-        activeIdx = -1;
-      }
-
-      $('activeWordLabel').textContent = (activeIdx >= 0 && words[activeIdx]) ? words[activeIdx] : '-';
-
-      const fontSize = Math.max(24, Math.round(cw * 0.04));
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.font = `bold ${fontSize}px system-ui, sans-serif`;
-
-      const windowSize = 8;
-      const startIdx = activeIdx >= 0 ? Math.max(0, Math.min(words.length - windowSize, activeIdx - 2)) : 0;
-      const visibleWords = words.slice(startIdx, startIdx + windowSize);
-
-      const maxLineW = cw - 110;
-      const lines = [];
-      let currentLine = [];
-      visibleWords.forEach((w, i) => {
-        const globalIdx = startIdx + i;
-        const testText = [...currentLine.map(x => x.w), w].join(' ');
-        if (ctx.measureText(testText).width > maxLineW && currentLine.length) {
-          lines.push(currentLine); currentLine = [{ w, globalIdx }];
-        } else {
-          currentLine.push({ w, globalIdx });
-        }
-      });
-      if (currentLine.length) lines.push(currentLine);
-
-      const lineH = Math.round(fontSize * 1.38);
-      const boxH = lines.length * lineH + 34;
-      const boxY = ch - boxH - 48;
-
-      ctx.fillStyle = 'rgba(0,0,0,0.72)';
-      ctx.fillRect(36, boxY, cw - 72, boxH);
-
-      const spaceW = ctx.measureText(' ').width;
-      lines.forEach((lineItems, li) => {
-        const totalW = lineItems.reduce((acc, item) => acc + ctx.measureText(item.w).width, 0) + spaceW * (lineItems.length - 1);
-        let x = (cw - totalW) / 2;
-        const y = boxY + 24 + fontSize * 0.72 + li * lineH;
-        lineItems.forEach((item) => {
-          const isCurrent = $('liveCaptions').checked && item.globalIdx === activeIdx;
-          ctx.fillStyle = isCurrent ? '#f5b942' : '#ffffff';
-          ctx.textAlign = 'left';
-          ctx.fillText(item.w, x, y);
-          x += ctx.measureText(item.w).width + spaceW;
-        });
-      });
-      ctx.restore();
     }
 
     function drawFrame(t = currentTime) {
       if (!mediaType) return;
       const el = mediaType === 'image' ? imgEl : videoEl;
-      const srcW = mediaType === 'image' ? el.naturalWidth : el.videoWidth;
-      const srcH = mediaType === 'image' ? el.naturalHeight : el.videoHeight;
-      if (!srcW || !srcH) return;
-
+      const sw = mediaType === 'image' ? el.naturalWidth : el.videoWidth;
+      const sh = mediaType === 'image' ? el.naturalHeight : el.videoHeight;
+      if (!sw || !sh) return;
       const cw = canvas.width, ch = canvas.height;
-      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cw, ch);
+      ctx.fillStyle = '#000'; ctx.fillRect(0,0,cw,ch);
 
-      const srcR = srcW / srcH, dstR = cw / ch;
+      const sr = sw/sh, dr = cw/ch;
       if ($('fitMode').value === 'fit') {
-        let bw, bh, bx, by;
-        if (srcR > dstR) { bh = ch; bw = ch * srcR; bx = (cw - bw) / 2; by = 0; }
-        else { bw = cw; bh = cw / srcR; bx = 0; by = (ch - bh) / 2; }
-        ctx.save(); ctx.filter = 'blur(22px) brightness(0.6)'; ctx.drawImage(el, bx, by, bw, bh); ctx.restore();
+        const bw = sr > dr ? ch*sr : cw, bh = sr > dr ? ch : cw/sr;
+        ctx.save(); ctx.filter = 'blur(22px) brightness(0.6)'; ctx.drawImage(el, (cw-bw)/2, (ch-bh)/2, bw, bh); ctx.restore();
       }
-      let fw, fh, fx, fy;
       const useFill = $('fitMode').value === 'fill';
-      if (useFill ? srcR > dstR : srcR < dstR) { fh = ch; fw = ch * srcR; fx = (cw - fw) / 2; fy = 0; }
-      else { fw = cw; fh = cw / srcR; fx = 0; fy = (ch - fh) / 2; }
-      ctx.drawImage(el, fx, fy, fw, fh);
+      const fw = (useFill ? sr > dr : sr < dr) ? ch*sr : cw;
+      const fh = (useFill ? sr > dr : sr < dr) ? ch : cw/sr;
+      ctx.drawImage(el, (cw-fw)/2, (ch-fh)/2, fw, fh);
 
-      drawKaraokeCaption(cw, ch, t, getDuration());
+      const txt = $('ttsText').value.trim();
+      if (txt) {
+        const dur = getDuration();
+        let alpha = 1;
+        if ($('textFade').checked) {
+          if (t < 1.2) alpha = Math.min(alpha, t/1.2);
+          if (dur > 2.4 && dur - t < 1.2) alpha = Math.min(alpha, (dur-t)/1.2);
+        }
+        const words = txt.split(/\s+/).filter(Boolean);
+        const activeIdx = ($('liveCaptions').checked && isPlaying && dur > 0)
+          ? Math.min(words.length - 1, Math.floor((t / dur) * words.length))
+          : -1;
+        $('activeWordLabel').textContent = activeIdx >= 0 ? words[activeIdx] : '-';
+
+        ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.font = `bold ${Math.max(24, Math.round(cw*0.04))}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(36, ch-165, cw-72, 105);
+        ctx.fillStyle = activeIdx >= 0 ? '#f5b942' : '#ffffff';
+        ctx.fillText(txt.slice(0, 56), cw/2, ch-100);
+        ctx.restore();
+      }
     }
 
-    function ensureAudioGraph() {
+    function connectElement(el, existing) {
+      if (!el) return null;
+      if (existing && existing.el === el) return existing;
+      const source = audioCtx.createMediaElementSource(el);
+      const gain = audioCtx.createGain();
+      source.connect(gain);
+      gain.connect(audioCtx.destination);
+      gain.connect(mixedDest);
+      return { el, source, gain };
+    }
+
+    function ensureAudio() {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         mixedDest = audioCtx.createMediaStreamDestination();
       }
       if (audioCtx.state === 'suspended') audioCtx.resume();
-      if (videoEl && !videoSource) {
-        videoSource = audioCtx.createMediaElementSource(videoEl);
-        videoGain = audioCtx.createGain();
-        videoSource.connect(videoGain); videoGain.connect(audioCtx.destination); videoGain.connect(mixedDest);
-      }
-      if (audioEl && !bgmSource) {
-        bgmSource = audioCtx.createMediaElementSource(audioEl);
-        bgmGain = audioCtx.createGain();
-        bgmSource.connect(bgmGain); bgmGain.connect(audioCtx.destination); bgmGain.connect(mixedDest);
-      }
+      bgmGraph = connectElement(bgmEl, bgmGraph);
+      voiceGraph = connectElement(voiceEl, voiceGraph);
+      if (bgmGraph) bgmGraph.gain.value = $('bgmVol').value / 100;
+      if (voiceGraph) voiceGraph.gain.value = $('voiceVol').value / 100;
     }
 
     function stopAll() {
-      isPlaying = false; activeWordIndex = -1; $('activeWordLabel').textContent = '-';
-      $('playBtn').textContent = '▶ Play';
-      if (videoEl) videoEl.pause(); if (audioEl) audioEl.pause();
-      if (rafId) cancelAnimationFrame(rafId); clearTimeout(songPreviewTimer);
-      window.speechSynthesis.cancel();
+      isPlaying = false; $('playBtn').textContent = '▶ Play';
+      $('activeWordLabel').textContent = '-';
+      if (videoEl) videoEl.pause(); if (bgmEl) bgmEl.pause(); if (voiceEl) voiceEl.pause();
+      if (rafId) cancelAnimationFrame(rafId); window.speechSynthesis.cancel();
     }
-
-    function speakScriptSynced() {
-      const txt = $('ttsText').value.trim();
-      if (!txt || !('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-
-      const lang = $('ttsLang').value;
-      const rate = parseFloat($('ttsRate').value) || 0.95;
-      const pitch = parseFloat($('ttsPitch').value) || 1.12;
-      const vol = Math.min(1, (parseFloat($('ttsVol').value) || 100) / 100);
-
-      const voices = window.speechSynthesis.getVoices() || availableVoices;
-      const idx = parseInt($('ttsVoice').value, 10);
-      const chosenVoice = (!isNaN(idx) && voices[idx]) ? voices[idx] : null;
-
-      const chunks = splitTextIntoChunks(txt);
-      let globalWordOffset = 0;
-      speechStartTime = performance.now();
-
-      chunks.forEach((chunk) => {
-        const chunkWords = chunk.split(/\s+/).filter(Boolean);
-        const startOffset = globalWordOffset;
-        globalWordOffset += chunkWords.length;
-
-        const u = new SpeechSynthesisUtterance(chunk);
-        u.lang = chosenVoice ? chosenVoice.lang : lang;
-        if (chosenVoice) u.voice = chosenVoice;
-        u.rate = rate; u.pitch = pitch; u.volume = vol;
-
-        u.onstart = () => { activeWordIndex = startOffset; };
-        u.onboundary = (ev) => {
-          if (ev.name === 'word') {
-            const spokenPrefix = chunk.slice(0, ev.charIndex || 0).trim();
-            const localIdx = spokenPrefix ? spokenPrefix.split(/\s+/).length : 0;
-            activeWordIndex = Math.min(getWords().length - 1, startOffset + localIdx);
-          }
-        };
-        window.speechSynthesis.speak(u);
-      });
-    }
-
-    $('ttsLang').addEventListener('change', loadVoices);
-    $('voiceProfile').addEventListener('change', applyProfileDefaults);
-
-    $('previewSongBtn').addEventListener('click', () => {
-      if (!audioEl) return;
-      stopAll(); ensureAudioGraph();
-      const r = getSongRange();
-      if (bgmGain) bgmGain.gain.value = $('bgmVol').value / 100;
-      audioEl.currentTime = r.start; audioEl.play().catch(() => {});
-      $('status').textContent = `Playing song range: ${fmt(r.start)} → ${fmt(r.end)}`;
-      songPreviewTimer = setTimeout(() => { audioEl.pause(); $('status').textContent = 'Song range preview finished.'; }, r.clip * 1000);
-    });
-    $('stopSongBtn').addEventListener('click', () => { stopAll(); $('status').textContent = 'Stopped.'; });
 
     $('mediaInput').addEventListener('change', (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
-      stopAll();
-      if (mediaUrl) URL.revokeObjectURL(mediaUrl);
-      mediaUrl = URL.createObjectURL(f);
-      $('mediaName').textContent = f.name;
-      $('placeholder').style.display = 'none'; canvas.style.display = 'block'; currentTime = 0;
-
+      const f = e.target.files?.[0]; if (!f) return;
+      stopAll(); if (mediaUrl) URL.revokeObjectURL(mediaUrl); mediaUrl = URL.createObjectURL(f);
+      $('mediaName').textContent = f.name; $('placeholder').style.display = 'none'; canvas.style.display = 'block';
+      currentTime = 0;
       if (f.type.startsWith('image/')) {
-        mediaType = 'image'; videoEl = null; videoSource = null; $('origVolWrap').style.display = 'none';
-        imgEl = new Image();
-        imgEl.onload = () => { updateCanvasSize(); updateVoiceStats(); $('playBtn').disabled = $('scrubber').disabled = $('exportBtn').disabled = false; $('status').textContent = `Image loaded: ${f.name}`; };
+        mediaType = 'image'; videoEl = null; imgEl = new Image();
+        imgEl.onload = () => { updateCanvas(); syncRange(); $('playBtn').disabled = $('scrubber').disabled = $('exportBtn').disabled = false; };
         imgEl.src = mediaUrl;
       } else {
-        mediaType = 'video'; imgEl = null; $('origVolWrap').style.display = 'flex';
-        videoEl = document.createElement('video'); videoEl.src = mediaUrl; videoEl.playsInline = true; videoEl.crossOrigin = 'anonymous';
-        videoSource = null; videoGain = null;
-        videoEl.onloadedmetadata = () => { videoEl.currentTime = 0.01; updateCanvasSize(); updateVoiceStats(); $('playBtn').disabled = $('scrubber').disabled = $('exportBtn').disabled = false; $('status').textContent = `Video loaded: ${f.name}`; };
+        mediaType = 'video'; imgEl = null; videoEl = document.createElement('video'); videoEl.src = mediaUrl; videoEl.playsInline = true;
+        videoEl.onloadedmetadata = () => { videoEl.currentTime = 0.01; updateCanvas(); syncRange(); $('playBtn').disabled = $('scrubber').disabled = $('exportBtn').disabled = false; };
         videoEl.onseeked = () => drawFrame(currentTime);
       }
       e.target.value = '';
     });
 
+    $('voiceInput').addEventListener('change', (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      if (voiceUrl) URL.revokeObjectURL(voiceUrl); voiceUrl = URL.createObjectURL(f);
+      $('voiceName').textContent = f.name;
+      voiceEl = document.createElement('audio'); voiceEl.src = voiceUrl; voiceGraph = null;
+      voiceEl.onloadedmetadata = () => { updateTracksLabel(); syncRange(); $('status').textContent = `Voice loaded (${fmt(voiceEl.duration)}).`; };
+      e.target.value = '';
+    });
+
     $('audioInput').addEventListener('change', (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
-      stopAll();
-      if (audioUrl) URL.revokeObjectURL(audioUrl);
-      audioUrl = URL.createObjectURL(f);
+      const f = e.target.files?.[0]; if (!f) return;
+      if (bgmUrl) URL.revokeObjectURL(bgmUrl); bgmUrl = URL.createObjectURL(f);
       $('audioName').textContent = f.name;
-      audioEl = document.createElement('audio'); audioEl.src = audioUrl; audioEl.crossOrigin = 'anonymous';
-      bgmSource = null; bgmGain = null;
-      audioEl.onloadedmetadata = () => {
-        const dur = audioEl.duration;
-        $('bgmStartSlider').max = Math.max(0, dur - 0.5); $('bgmEndSlider').max = dur;
-        $('bgmStartSlider').value = 0; $('bgmEndSlider').value = Math.min(dur, 30);
-        $('bgmStartSlider').disabled = $('bgmEndSlider').disabled = $('bgmStartInput').disabled = $('bgmEndInput').disabled = $('previewSongBtn').disabled = $('stopSongBtn').disabled = false;
-        syncRangeUI(true); $('status').textContent = `Audio loaded: ${f.name}`;
+      bgmEl = document.createElement('audio'); bgmEl.src = bgmUrl; bgmGraph = null;
+      bgmEl.onloadedmetadata = () => {
+        const d = bgmEl.duration;
+        $('bgmStartSlider').max = Math.max(0, d-0.5); $('bgmEndSlider').max = d;
+        $('bgmStartSlider').value = 0; $('bgmEndSlider').value = Math.min(d, 30);
+        $('bgmStartSlider').disabled = $('bgmEndSlider').disabled = $('bgmStartInput').disabled = $('bgmEndInput').disabled = false;
+        updateTracksLabel(); syncRange();
       };
       e.target.value = '';
     });
 
-    $('bgmStartSlider').addEventListener('input', () => { const s = parseFloat($('bgmStartSlider').value), e = parseFloat($('bgmEndSlider').value); if (e <= s + 0.5) $('bgmEndSlider').value = Math.min(parseFloat($('bgmEndSlider').max), s + 0.5); syncRangeUI(true); });
-    $('bgmEndSlider').addEventListener('input', () => { const s = parseFloat($('bgmStartSlider').value), e = parseFloat($('bgmEndSlider').value); if (e <= s + 0.5) $('bgmStartSlider').value = Math.max(0, e - 0.5); syncRangeUI(true); });
-    $('bgmStartInput').addEventListener('change', applyManualStartInput);
-    $('bgmEndInput').addEventListener('change', applyManualEndInput);
-    $('bgmStartInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') applyManualStartInput(); });
-    $('bgmEndInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') applyManualEndInput(); });
-
-    $('origVol').addEventListener('input', () => { $('origVolVal').textContent = `${$('origVol').value}%`; if (videoGain) videoGain.gain.value = $('origVol').value / 100; });
-    $('bgmVol').addEventListener('input', () => { $('bgmVolVal').textContent = `${$('bgmVol').value}%`; if (bgmGain) bgmGain.gain.value = $('bgmVol').value / 100; });
-    $('ttsVol').addEventListener('input', () => { $('ttsVolVal').textContent = `${$('ttsVol').value}%`; });
-    $('ttsRate').addEventListener('input', () => { $('ttsRateVal').textContent = `${Number($('ttsRate').value).toFixed(2)}x`; updateVoiceStats(); });
-    $('ttsPitch').addEventListener('input', () => { $('ttsPitchVal').textContent = Number($('ttsPitch').value).toFixed(2); });
-    $('ttsText').addEventListener('input', () => { drawFrame(currentTime); updateVoiceStats(); });
-    $('liveCaptions').addEventListener('change', () => drawFrame(currentTime));
-    $('textFade').addEventListener('change', () => drawFrame(currentTime));
-    $('ratio').addEventListener('change', updateCanvasSize);
+    $('bgmStartSlider').addEventListener('input', syncRange);
+    $('bgmEndSlider').addEventListener('input', syncRange);
+    $('bgmStartInput').addEventListener('change', () => { const v = parseT($('bgmStartInput').value); if (!isNaN(v)) $('bgmStartSlider').value = v; syncRange(); });
+    $('bgmEndInput').addEventListener('change', () => { const v = parseT($('bgmEndInput').value); if (!isNaN(v)) $('bgmEndSlider').value = v; syncRange(); });
+    $('voiceVol').addEventListener('input', () => { $('voiceVolVal').textContent = `${$('voiceVol').value}%`; if (voiceGraph) voiceGraph.gain.value = $('voiceVol').value/100; });
+    $('bgmVol').addEventListener('input', () => { $('bgmVolVal').textContent = `${$('bgmVol').value}%`; if (bgmGraph) bgmGraph.gain.value = $('bgmVol').value/100; });
+    $('ratio').addEventListener('change', updateCanvas);
     $('fitMode').addEventListener('change', () => drawFrame(currentTime));
-
-    $('playBtn').addEventListener('click', () => {
-      if (isExporting) return;
-      if (isPlaying) { stopAll(); return; }
-      ensureAudioGraph();
-      const dur = getDuration(), r = getSongRange();
-      if (currentTime >= dur) currentTime = 0;
-
-      if (videoGain) videoGain.gain.value = $('origVol').value / 100;
-      if (bgmGain) bgmGain.gain.value = $('bgmVol').value / 100;
-      if (mediaType === 'video' && videoEl) { videoEl.currentTime = currentTime % Math.max(0.1, videoEl.duration || 1); videoEl.play().catch(() => {}); }
-      if (audioEl) { audioEl.currentTime = Math.min(r.start + currentTime, r.end); audioEl.play().catch(() => {}); }
-      speakScriptSynced();
-
-      isPlaying = true; $('playBtn').textContent = '⏸ Pause'; lastTick = performance.now();
-      function tick(now) {
-        if (!isPlaying) return;
-        const dt = (now - lastTick) / 1000; lastTick = now; currentTime += dt;
-        drawFrame(currentTime); syncScrubber();
-        if (currentTime >= dur) { stopAll(); currentTime = 0; syncScrubber(); return; }
-        rafId = requestAnimationFrame(tick);
-      }
-      rafId = requestAnimationFrame(tick);
-    });
+    $('ttsText').addEventListener('input', () => drawFrame(currentTime));
 
     $('scrubber').addEventListener('input', () => {
       currentTime = parseFloat($('scrubber').value) || 0;
       if (mediaType === 'video' && videoEl) videoEl.currentTime = currentTime % Math.max(0.1, videoEl.duration || 1);
-      if (audioEl) audioEl.currentTime = Math.min(getSongRange().start + currentTime, getSongRange().end);
-      drawFrame(currentTime); syncScrubber();
+      if (voiceEl) voiceEl.currentTime = Math.min(currentTime, voiceEl.duration || 0);
+      if (bgmEl) bgmEl.currentTime = Math.min(getRange().start + currentTime, getRange().end);
+      drawFrame(currentTime); syncRange();
+    });
+
+    $('playBtn').addEventListener('click', () => {
+      if (isExporting) return;
+      if (isPlaying) { stopAll(); return; }
+      ensureAudio();
+      const dur = getDuration(), r = getRange();
+      if (currentTime >= dur) currentTime = 0;
+
+      if (mediaType === 'video' && videoEl) { videoEl.currentTime = currentTime % Math.max(0.1, videoEl.duration || 1); videoEl.play().catch(()=>{}); }
+      if (voiceEl) { voiceEl.currentTime = Math.min(currentTime, voiceEl.duration || 0); voiceEl.play().catch(()=>{}); }
+      if (bgmEl) { bgmEl.currentTime = Math.min(r.start + currentTime, r.end); bgmEl.play().catch(()=>{}); }
+      if ($('previewTts').checked && $('ttsText').value.trim()) {
+        const u = new SpeechSynthesisUtterance($('ttsText').value.trim());
+        u.lang = $('ttsLang').value;
+        u.pitch = $('voiceProfile').value === 'men' ? 0.82 : $('voiceProfile').value === 'children' ? 1.35 : 1.12;
+        window.speechSynthesis.speak(u);
+      }
+      isPlaying = true; $('playBtn').textContent = '⏸ Pause'; lastTick = performance.now();
+      const tick = (now) => {
+        if (!isPlaying) return;
+        currentTime += (now - lastTick)/1000; lastTick = now;
+        drawFrame(currentTime); syncRange();
+        if (currentTime >= dur) { stopAll(); currentTime = 0; syncRange(); return; }
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
     });
 
     $('exportBtn').addEventListener('click', async () => {
       if (!mediaType || isExporting) return;
-      stopAll(); ensureAudioGraph(); isExporting = true;
+      stopAll(); ensureAudio(); isExporting = true;
       $('exportBtn').disabled = $('playBtn').disabled = true; $('downloadLink').style.display = 'none';
       $('progressWrap').style.display = 'block'; $('progressBar').style.width = '0%';
 
-      const dur = getDuration(), r = getSongRange();
+      const dur = getDuration(), r = getRange();
       const stream = canvas.captureStream(30);
-
-      let displayStream = null;
-      if ($('captureTabAudio').checked && navigator.mediaDevices?.getDisplayMedia) {
-        try {
-          displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-          const audioTracks = displayStream.getAudioTracks();
-          if (audioTracks.length > 0) stream.addTrack(audioTracks[0]);
-        } catch (_) {
-          if (mixedDest?.stream.getAudioTracks().length > 0) stream.addTrack(mixedDest.stream.getAudioTracks()[0]);
-        }
-      } else if (mixedDest?.stream.getAudioTracks().length > 0) {
-        stream.addTrack(mixedDest.stream.getAudioTracks()[0]);
+      if (mixedDest?.stream.getAudioTracks().length) {
+        mixedDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
       }
 
-      const candidates = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
-      const mimeType = candidates.find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+      const mimeType = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
       const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
-
       const recorder = new MediaRecorder(stream, { mimeType });
       const chunks = [];
-      recorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
+      recorder.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
       recorder.onstop = () => {
-        if (displayStream) displayStream.getTracks().forEach(t => t.stop());
-        stopAll();
         const blob = new Blob(chunks, { type: mimeType });
-        const url = URL.createObjectURL(blob);
-        $('downloadLink').href = url; $('downloadLink').download = `soundframe-segment.${ext}`;
-        $('downloadLink').style.display = 'inline-block'; $('progressBar').style.width = '100%';
-        $('status').textContent = `Export ready (.${ext}) — ${dur.toFixed(1)}s.`;
+        $('downloadLink').href = URL.createObjectURL(blob);
+        $('downloadLink').download = `soundframe-mix.${ext}`;
+        $('downloadLink').style.display = 'inline-block';
+        $('progressBar').style.width = '100%';
+        $('status').textContent = `Exported (.${ext}) with ${$('tracksStatus').textContent}.`;
         isExporting = false; $('exportBtn').disabled = $('playBtn').disabled = false;
+        stopAll();
       };
 
       recorder.start();
-      if (videoGain) videoGain.gain.value = $('origVol').value / 100;
-      if (bgmGain) bgmGain.gain.value = $('bgmVol').value / 100;
-      if (mediaType === 'video' && videoEl) { videoEl.currentTime = 0; await videoEl.play().catch(() => {}); }
-      if (audioEl) { audioEl.currentTime = r.start; await audioEl.play().catch(() => {}); }
-      if ($('captureTabAudio').checked) {
-        isPlaying = true;
-        speakScriptSynced();
-      }
+      if (mediaType === 'video' && videoEl) { videoEl.currentTime = 0; await videoEl.play().catch(()=>{}); }
+      if (voiceEl) { voiceEl.currentTime = 0; await voiceEl.play().catch(()=>{}); }
+      if (bgmEl) { bgmEl.currentTime = r.start; await bgmEl.play().catch(()=>{}); }
 
       const t0 = performance.now();
-      function recTick(now) {
-        const elapsed = (now - t0) / 1000;
-        currentTime = Math.min(elapsed, dur);
-        drawFrame(elapsed);
-        $('progressBar').style.width = `${Math.min(100, (elapsed / dur) * 100)}%`;
+      const recTick = (now) => {
+        const elapsed = (now - t0)/1000;
+        currentTime = Math.min(elapsed, dur); drawFrame(elapsed);
+        $('progressBar').style.width = `${Math.min(100, (elapsed/dur)*100)}%`;
         if (elapsed >= dur) { recorder.stop(); return; }
         requestAnimationFrame(recTick);
-      }
+      };
       requestAnimationFrame(recTick);
     });
   </script>
