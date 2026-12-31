@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!-- <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -32,6 +32,140 @@
     <div>
       <h1>SoundFrame Voice Studio</h1>
       <p>Script vachho, mic thi clean voice record karo, ane WAV file download kari ne SoundFrame ma burn karo.</p>
+    </div>
+
+    <textarea id="scriptBox" placeholder="NutriVibe / Hindi / Gujarati script yahan lakho..."></textarea>
+
+    <div class="row">
+      <button class="btn btn-rec" id="recBtn">🎙 Start Recording</button>
+      <button class="btn btn-stop" id="stopBtn" disabled>⏹ Stop</button>
+      <button class="btn btn-gold" id="wavBtn" disabled>⬇ Export WAV (For SoundFrame)</button>
+      <a class="btn btn-ok" id="dlLink" download="soundframe-voiceover.wav">Download WAV</a>
+    </div>
+
+    <div class="box">
+      <audio id="player" controls></audio>
+      <div class="status" id="status">Ready. Allow microphone access when prompted.</div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let mediaRecorder = null, chunks = [], recordedBlob = null, audioCtx = null, wavBlob = null;
+
+    $('recBtn').addEventListener('click', async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        chunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          recordedBlob = new Blob(chunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          $('player').src = URL.createObjectURL(recordedBlob);
+          $('wavBtn').disabled = false;
+          $('status').textContent = 'Recording complete. Click "Export WAV" to convert.';
+        };
+        mediaRecorder.start();
+        $('recBtn').disabled = true; $('stopBtn').disabled = false; $('dlLink').style.display = 'none';
+        $('status').textContent = 'Recording... speak clearly.';
+      } catch (err) {
+        $('status').textContent = `Mic error: ${err.message}`;
+      }
+    });
+
+    $('stopBtn').addEventListener('click', () => {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      $('recBtn').disabled = false; $('stopBtn').disabled = true;
+    });
+
+    function encodeWav(audioBuffer) {
+      const numCh = audioBuffer.numberOfChannels;
+      const sampleRate = audioBuffer.sampleRate;
+      const length = audioBuffer.length * numCh * 2;
+      const buffer = new ArrayBuffer(44 + length);
+      const view = new DataView(buffer);
+
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + length, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numCh, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * numCh * 2, true);
+      view.setUint16(32, numCh * 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, length, true);
+
+      let offset = 44;
+      const channels = Array.from({ length: numCh }, (_, c) => audioBuffer.getChannelData(c));
+      for (let i = 0; i < audioBuffer.length; i++) {
+        for (let c = 0; c < numCh; c++) {
+          const s = Math.max(-1, Math.min(1, channels[c][i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+          offset += 2;
+        }
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    $('wavBtn').addEventListener('click', async () => {
+      if (!recordedBlob) return;
+      $('status').textContent = 'Converting to WAV...';
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const arr = await recordedBlob.arrayBuffer();
+      const decoded = await audioCtx.decodeAudioData(arr);
+      wavBlob = encodeWav(decoded);
+      $('dlLink').href = URL.createObjectURL(wavBlob);
+      $('dlLink').style.display = 'inline-block';
+      $('status').textContent = 'WAV ready! Download it and upload to SoundFrame Section 2.';
+    });
+  </script>
+</body>
+</html> -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SoundFrame Voice Studio — Record, Trim & Export WAV</title>
+  <style>
+    :root {
+      --bg: #0b1110; --card: #121c1a; --card-2: #182623; --border: #233833;
+      --text: #eef7f4; --muted: #93b0a8; --accent: #10b981; --gold: #f5b942;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: radial-gradient(circle at top right, #122923, var(--bg) 55%); color: var(--text); min-height: 100vh; padding: 20px; }
+    .wrap { max-width: 760px; margin: 0 auto; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    h1 { font-size: 1.25rem; }
+    p { color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+    .back { color: var(--gold); text-decoration: none; font-size: 0.85rem; font-weight: 700; }
+    textarea { width: 100%; min-height: 110px; background: var(--card-2); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 10px; font-size: 0.92rem; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn { border: none; border-radius: 10px; padding: 10px 15px; font-weight: 700; cursor: pointer; font-size: 0.86rem; }
+    .btn-rec { background: #ef4444; color: #fff; }
+    .btn-stop { background: #334155; color: #fff; }
+    .btn-gold { background: var(--gold); color: #1a1202; }
+    .btn-ok { background: var(--accent); color: #05130f; text-decoration: none; display: none; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    audio { width: 100%; }
+    .status { font-size: 0.84rem; color: #6ee7b7; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>SoundFrame Voice Studio</h1>
+        <p>Script vachho, mic thi clean voice record karo, ane WAV file download kari ne SoundFrame ma burn karo.</p>
+      </div>
+      <a class="back" href="./index.html">← Back to SoundFrame</a>
     </div>
 
     <textarea id="scriptBox" placeholder="NutriVibe / Hindi / Gujarati script yahan lakho..."></textarea>
