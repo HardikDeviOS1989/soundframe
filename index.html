@@ -840,7 +840,8 @@
             <div class="control-row"><span>BGM Volume</span><span class="val" id="bgmVolVal">45%</span></div>
             <input type="range" id="bgmVol" min="0" max="150" value="45" />
           </div>
-          <div class="row-2">
+          <label class="check-row"><input type="checkbox" id="autoDucking" checked /> Voice aave tyare BGM auto ochu (Ducking)</label>
+          <div class="row-2" style="margin-top:8px;">
             <select id="ratio">
               <option value="9:16">9:16 (Reels)</option>
               <option value="16:9">16:9 (YouTube)</option>
@@ -1176,21 +1177,26 @@
       const now = audioCtx ? audioCtx.currentTime : 0;
       const origG = (parseFloat($('origVol').value) || 0) / 100;
       const voiceG = (parseFloat($('voiceVol').value) || 0) / 100;
-      const bgmG = (parseFloat($('bgmVol').value) || 0) / 100;
+      const baseBgmG = (parseFloat($('bgmVol').value) || 0) / 100;
+
+      const isVoicePlaying = Boolean(voiceEl && !voiceEl.paused && !voiceEl.ended && voiceEl.currentTime > 0);
+      const isTtsSpeaking = Boolean(('speechSynthesis' in window) && window.speechSynthesis.speaking);
+      const duckEnabled = Boolean($('autoDucking')?.checked);
+      const effectiveBgmG = (duckEnabled && (isVoicePlaying || isTtsSpeaking)) ? baseBgmG * 0.30 : baseBgmG;
 
       if (videoGraph) {
         videoGraph.gain.gain.cancelScheduledValues(now);
-        videoGraph.gain.gain.setTargetAtTime(origG, now, 0.015);
+        videoGraph.gain.gain.setTargetAtTime(origG, now, 0.04);
       }
       if (voiceGraph) {
         voiceGraph.gain.gain.cancelScheduledValues(now);
-        voiceGraph.gain.gain.setTargetAtTime(voiceG, now, 0.015);
+        voiceGraph.gain.gain.setTargetAtTime(voiceG, now, 0.04);
       }
       if (bgmGraph) {
         bgmGraph.gain.gain.cancelScheduledValues(now);
-        bgmGraph.gain.gain.setTargetAtTime(bgmG, now, 0.015);
+        bgmGraph.gain.gain.setTargetAtTime(effectiveBgmG, now, 0.12);
       }
-      if (bgmEl) bgmEl.volume = Math.min(1, bgmG);
+      if (bgmEl) bgmEl.volume = Math.min(1, effectiveBgmG);
       if (voiceEl) voiceEl.volume = Math.min(1, voiceG);
       if (videoEl) videoEl.volume = Math.min(1, origG);
     }
@@ -1273,6 +1279,7 @@
     $('origVol').addEventListener('input', () => { $('origVolVal').textContent = `${$('origVol').value}%`; applyVolumes(); });
     $('voiceVol').addEventListener('input', () => { $('voiceVolVal').textContent = `${$('voiceVol').value}%`; applyVolumes(); });
     $('bgmVol').addEventListener('input', () => { $('bgmVolVal').textContent = `${$('bgmVol').value}%`; applyVolumes(); });
+    $('autoDucking').addEventListener('change', applyVolumes);
     $('ttsRate').addEventListener('input', () => { $('ttsRateVal').textContent = `${Number($('ttsRate').value).toFixed(2)}x`; });
     $('ttsPitch').addEventListener('input', () => { $('ttsPitchVal').textContent = Number($('ttsPitch').value).toFixed(2); });
     $('ratio').addEventListener('change', updateCanvas);
@@ -1303,6 +1310,7 @@
       const tick = (now) => {
         if (!isPlaying) return;
         currentTime += (now - lastTick)/1000; lastTick = now;
+        applyVolumes();
         drawFrame(currentTime); syncRange();
         if (currentTime >= dur) { stopAll(); currentTime = 0; syncRange(); return; }
         rafId = requestAnimationFrame(tick);
@@ -1346,7 +1354,9 @@
       const t0 = performance.now();
       const recTick = (now) => {
         const elapsed = (now - t0)/1000;
-        currentTime = Math.min(elapsed, dur); drawFrame(elapsed);
+        currentTime = Math.min(elapsed, dur);
+        applyVolumes();
+        drawFrame(elapsed);
         $('progressBar').style.width = `${Math.min(100, (elapsed/dur)*100)}%`;
         if (elapsed >= dur) { recorder.stop(); return; }
         requestAnimationFrame(recTick);
