@@ -822,6 +822,20 @@
             <button class="btn btn-secondary" id="reloadVoicesBtn">🔄 Reload Voices</button>
           </div>
           <label class="check-row"><input type="checkbox" id="enableTtsOnPlay" checked /> Play button sathe TTS voice bolavo</label>
+          <div class="row-2" style="margin-top:8px;">
+            <div class="control">
+              <div class="control-row"><span>Start Delay (s)</span><span class="val" id="ttsStartDelayVal">1.0s</span></div>
+              <input type="number" id="ttsStartDelay" min="0" max="10" step="0.5" value="1.0" />
+            </div>
+            <div class="control">
+              <div class="control-row"><span>Gap Between Sentences (s)</span><span class="val" id="ttsGapDelayVal">1.0s</span></div>
+              <input type="number" id="ttsGapDelay" min="0" max="10" step="0.5" value="1.0" />
+            </div>
+          </div>
+          <div class="control">
+            <div class="control-row"><span>End Delay (s)</span><span class="val" id="ttsEndDelayVal">1.0s</span></div>
+            <input type="number" id="ttsEndDelay" min="0" max="10" step="0.5" value="1.0" />
+          </div>
           <label class="check-row"><input type="checkbox" id="liveCaptions" checked /> Live Word Color Change (Green / Gold / White)</label>
           <label class="check-row"><input type="checkbox" id="textFade" checked /> Subtitle Fade In / Out</label>
         </div>
@@ -897,7 +911,7 @@
     let isPlaying = false, isExporting = false, currentTime = 0, lastTick = 0, rafId = null;
     let audioCtx = null, mixedDest = null;
     let bgmGraph = null, voiceGraph = null, videoGraph = null;
-    let availableVoices = [], activeWordIndex = -1, speechStartTime = 0, speechSession = 0;
+    let availableVoices = [], activeWordIndex = -1, speechStartTime = 0, speechSession = 0, speechDelayTimer = null;
 
     const fmt = (s) => `${Math.floor(Math.max(0, s)/60)}:${String(Math.floor(Math.max(0, s)%60)).padStart(2,'0')}`;
     const parseT = (str) => {
@@ -983,6 +997,8 @@
       if (!raw || !('speechSynthesis' in window)) return;
       speechSession += 1;
       const sessionId = speechSession;
+      clearTimeout(speechDelayTimer);
+      speechDelayTimer = null;
       window.speechSynthesis.cancel();
 
       const voices = window.speechSynthesis.getVoices() || availableVoices;
@@ -991,13 +1007,24 @@
       const rate = parseFloat($('ttsRate').value) || 0.95;
       const pitch = parseFloat($('ttsPitch').value) || 1.12;
 
+      const startDelayMs = Math.max(0, parseFloat($('ttsStartDelay')?.value) || 0) * 1000;
+      const gapDelayMs = Math.max(0, parseFloat($('ttsGapDelay')?.value) || 0) * 1000;
+      const endDelayMs = Math.max(0, parseFloat($('ttsEndDelay')?.value) || 0) * 1000;
+
       const chunks = splitChunks(raw);
       const totalWords = raw.split(/\s+/).filter(Boolean).length;
-      speechStartTime = performance.now();
+      speechStartTime = performance.now() + startDelayMs;
 
       function speakNext(chunkIndex, wordOffset) {
         if (sessionId !== speechSession) return;
-        if (chunkIndex >= chunks.length) return;
+        if (chunkIndex >= chunks.length) {
+          if (endDelayMs > 0) {
+            speechDelayTimer = setTimeout(() => {
+              if (sessionId === speechSession) activeWordIndex = -1;
+            }, endDelayMs);
+          }
+          return;
+        }
         const chunk = chunks[chunkIndex];
         const words = chunk.split(/\s+/).filter(Boolean);
 
@@ -1018,16 +1045,25 @@
             activeWordIndex = Math.min(totalWords - 1, wordOffset + localIdx);
           }
         };
-        u.onend = () => {
-          if (sessionId === speechSession) speakNext(chunkIndex + 1, wordOffset + words.length);
+        const scheduleNext = () => {
+          if (sessionId !== speechSession) return;
+          const nextDelay = (chunkIndex + 1 < chunks.length) ? gapDelayMs : endDelayMs;
+          if (nextDelay > 0) {
+            speechDelayTimer = setTimeout(() => speakNext(chunkIndex + 1, wordOffset + words.length), nextDelay);
+          } else {
+            speakNext(chunkIndex + 1, wordOffset + words.length);
+          }
         };
-        u.onerror = () => {
-          if (sessionId === speechSession) speakNext(chunkIndex + 1, wordOffset + words.length);
-        };
+        u.onend = scheduleNext;
+        u.onerror = scheduleNext;
         window.speechSynthesis.speak(u);
       }
 
-      speakNext(0, 0);
+      if (startDelayMs > 0) {
+        speechDelayTimer = setTimeout(() => speakNext(0, 0), startDelayMs);
+      } else {
+        speakNext(0, 0);
+      }
     }
 
     function updateTracksLabel() {
@@ -1218,6 +1254,8 @@
     function stopAll() {
       isPlaying = false; speechSession += 1; activeWordIndex = -1; $('activeWordLabel').textContent = '-';
       $('playBtn').textContent = '▶ Play';
+      clearTimeout(speechDelayTimer);
+      speechDelayTimer = null;
       if (videoEl) videoEl.pause(); if (bgmEl) bgmEl.pause(); if (voiceEl) voiceEl.pause();
       if (rafId) cancelAnimationFrame(rafId); window.speechSynthesis.cancel();
     }
@@ -1292,6 +1330,9 @@
       $('duckDepthVal').textContent = `${$('duckDepth').value}%`;
       applyVolumes();
     });
+    $('ttsStartDelay').addEventListener('input', () => { $('ttsStartDelayVal').textContent = `${(parseFloat($('ttsStartDelay').value) || 0).toFixed(1)}s`; });
+    $('ttsGapDelay').addEventListener('input', () => { $('ttsGapDelayVal').textContent = `${(parseFloat($('ttsGapDelay').value) || 0).toFixed(1)}s`; });
+    $('ttsEndDelay').addEventListener('input', () => { $('ttsEndDelayVal').textContent = `${(parseFloat($('ttsEndDelay').value) || 0).toFixed(1)}s`; });
     $('ttsRate').addEventListener('input', () => { $('ttsRateVal').textContent = `${Number($('ttsRate').value).toFixed(2)}x`; });
     $('ttsPitch').addEventListener('input', () => { $('ttsPitchVal').textContent = Number($('ttsPitch').value).toFixed(2); });
     $('ratio').addEventListener('change', updateCanvas);
