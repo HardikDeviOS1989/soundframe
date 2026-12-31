@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!-- <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -583,6 +583,696 @@
     $('origVol').addEventListener('input', () => { $('origVolVal').textContent = `${$('origVol').value}%`; if (videoGraph) videoGraph.gain.value = $('origVol').value/100; });
     $('voiceVol').addEventListener('input', () => { $('voiceVolVal').textContent = `${$('voiceVol').value}%`; if (voiceGraph) voiceGraph.gain.value = $('voiceVol').value/100; });
     $('bgmVol').addEventListener('input', () => { $('bgmVolVal').textContent = `${$('bgmVol').value}%`; if (bgmGraph) bgmGraph.gain.value = $('bgmVol').value/100; });
+    $('ttsRate').addEventListener('input', () => { $('ttsRateVal').textContent = `${Number($('ttsRate').value).toFixed(2)}x`; });
+    $('ttsPitch').addEventListener('input', () => { $('ttsPitchVal').textContent = Number($('ttsPitch').value).toFixed(2); });
+    $('ratio').addEventListener('change', updateCanvas);
+    $('fitMode').addEventListener('change', () => drawFrame(currentTime));
+    $('ttsText').addEventListener('input', () => drawFrame(currentTime));
+
+    $('scrubber').addEventListener('input', () => {
+      currentTime = parseFloat($('scrubber').value) || 0;
+      if (mediaType === 'video' && videoEl) videoEl.currentTime = currentTime % Math.max(0.1, videoEl.duration || 1);
+      if (voiceEl) voiceEl.currentTime = Math.min(currentTime, voiceEl.duration || 0);
+      if (bgmEl) bgmEl.currentTime = Math.min(getRange().start + currentTime, getRange().end);
+      drawFrame(currentTime); syncRange();
+    });
+
+    $('playBtn').addEventListener('click', () => {
+      if (isExporting) return;
+      if (isPlaying) { stopAll(); return; }
+      ensureAudio();
+      const dur = getDuration(), r = getRange();
+      if (currentTime >= dur) currentTime = 0;
+
+      if (mediaType === 'video' && videoEl) { videoEl.currentTime = currentTime % Math.max(0.1, videoEl.duration || 1); videoEl.play().catch(()=>{}); }
+      if (voiceEl) { voiceEl.currentTime = Math.min(currentTime, voiceEl.duration || 0); voiceEl.play().catch(()=>{}); }
+      if (bgmEl) { bgmEl.currentTime = Math.min(r.start + currentTime, r.end); bgmEl.play().catch(()=>{}); }
+      if ($('enableTtsOnPlay').checked) { isPlaying = true; speakTts(); }
+
+      isPlaying = true; $('playBtn').textContent = '⏸ Pause'; lastTick = performance.now();
+      const tick = (now) => {
+        if (!isPlaying) return;
+        currentTime += (now - lastTick)/1000; lastTick = now;
+        drawFrame(currentTime); syncRange();
+        if (currentTime >= dur) { stopAll(); currentTime = 0; syncRange(); return; }
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+    });
+
+    $('exportBtn').addEventListener('click', async () => {
+      if (!mediaType || isExporting) return;
+      stopAll(); ensureAudio(); isExporting = true;
+      $('exportBtn').disabled = $('playBtn').disabled = true; $('downloadLink').style.display = 'none';
+      $('progressWrap').style.display = 'block'; $('progressBar').style.width = '0%';
+
+      const dur = getDuration(), r = getRange();
+      const stream = canvas.captureStream(30);
+      if (mixedDest?.stream.getAudioTracks().length) {
+        mixedDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+      }
+
+      const mimeType = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+      const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+      const recorder = new MediaRecorder(stream, { mimeType });
+      const chunks = [];
+      recorder.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: mimeType });
+        $('downloadLink').href = URL.createObjectURL(blob);
+        $('downloadLink').download = `soundframe-mix.${ext}`;
+        $('downloadLink').style.display = 'inline-block';
+        $('progressBar').style.width = '100%';
+        $('status').textContent = `Exported (.${ext}) with ${$('tracksStatus').textContent}.`;
+        isExporting = false; $('exportBtn').disabled = $('playBtn').disabled = false;
+        stopAll();
+      };
+
+      recorder.start();
+      if (mediaType === 'video' && videoEl) { videoEl.currentTime = 0; await videoEl.play().catch(()=>{}); }
+      if (voiceEl) { voiceEl.currentTime = 0; await voiceEl.play().catch(()=>{}); }
+      if (bgmEl) { bgmEl.currentTime = r.start; await bgmEl.play().catch(()=>{}); }
+
+      const t0 = performance.now();
+      const recTick = (now) => {
+        const elapsed = (now - t0)/1000;
+        currentTime = Math.min(elapsed, dur); drawFrame(elapsed);
+        $('progressBar').style.width = `${Math.min(100, (elapsed/dur)*100)}%`;
+        if (elapsed >= dur) { recorder.stop(); return; }
+        requestAnimationFrame(recTick);
+      };
+      requestAnimationFrame(recTick);
+    });
+  </script>
+</body>
+</html> -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SoundFrame Studio — Full Google Hindi TTS, Music Range & Synced Subtitles</title>
+  <style>
+    :root {
+      --bg: #0b1110; --card: #121c1a; --card-2: #182623; --border: #233833;
+      --text: #eef7f4; --muted: #93b0a8; --accent: #10b981; --gold: #f5b942;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: radial-gradient(circle at top right, #122923, var(--bg) 55%); color: var(--text); min-height: 100vh; padding: 18px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--gold)); display: grid; place-items: center; font-weight: 800; color: #07120f; font-size: 18px; }
+    header h1 { font-size: 1.3rem; }
+    header p { color: var(--muted); font-size: 0.84rem; }
+    .badge { background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7; padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: 430px 1fr; gap: 18px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .section-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--gold); font-weight: 700; margin-bottom: 6px; }
+    .upload-box { border: 1.5px dashed var(--border); background: var(--card-2); border-radius: 12px; padding: 11px; text-align: center; cursor: pointer; display: block; transition: 0.2s; margin-bottom: 8px; }
+    .upload-box:hover { border-color: var(--accent); background: #1c2e2a; }
+    .upload-box input { display: none; }
+    .upload-box .label { font-weight: 600; font-size: 0.88rem; margin-bottom: 2px; }
+    .upload-box .sub { font-size: 0.74rem; color: var(--muted); word-break: break-all; }
+    .control { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
+    .control-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.83rem; }
+    .val { color: var(--accent); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    input[type="number"], input[type="text"], select, textarea { width: 100%; background: var(--card-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; outline: none; }
+    textarea { min-height: 70px; resize: vertical; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.83rem; color: var(--text); cursor: pointer; margin-top: 6px; }
+    .check-row input { accent-color: var(--accent); width: 16px; height: 16px; }
+    .range-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .range-meta { display: flex; justify-content: space-between; font-size: 0.79rem; color: var(--muted); }
+    .range-meta strong { color: var(--gold); }
+    .time-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .time-field label { font-size: 0.75rem; color: var(--muted); display: block; margin-bottom: 3px; }
+    .preview-wrap { background: #050807; border: 1px solid var(--border); border-radius: 14px; min-height: 360px; display: grid; place-items: center; overflow: hidden; padding: 12px; }
+    canvas { max-width: 100%; max-height: 460px; border-radius: 8px; background: #000; }
+    .placeholder { color: var(--muted); text-align: center; padding: 20px; font-size: 0.9rem; }
+    .transport { display: flex; align-items: center; gap: 10px; background: var(--card-2); padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); }
+    .btn { border: none; border-radius: 10px; padding: 9px 14px; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+    .btn-primary { background: var(--accent); color: #05130f; }
+    .btn-gold { background: var(--gold); color: #1a1202; }
+    .btn-secondary { background: #233833; color: var(--text); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .progress-wrap { background: var(--card-2); border-radius: 10px; overflow: hidden; height: 10px; border: 1px solid var(--border); display: none; }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--gold)); }
+    .status { font-size: 0.83rem; color: var(--muted); min-height: 18px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .note { font-size: 0.76rem; color: var(--muted); line-height: 1.45; }
+    .pill-info { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+    .pill-info strong { color: #6ee7b7; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">SF</div>
+        <div>
+          <h1>SoundFrame Studio</h1>
+          <p>Google (hi-IN) Priority • Comma-Safe Hindi TTS • Music Range & Synced Subtitles</p>
+        </div>
+      </div>
+      <div class="badge">Full Version</div>
+    </header>
+
+    <div class="grid">
+      <div class="panel">
+        <div>
+          <div class="section-title">1. Image or Video</div>
+          <label class="upload-box" for="mediaInput">
+            <input type="file" id="mediaInput" accept="image/*,video/*" />
+            <div class="label">Upload Image or Video</div>
+            <div class="sub" id="mediaName">JPG, PNG, WebP, MP4, WebM, MOV</div>
+          </label>
+        </div>
+
+        <div>
+          <div class="section-title">2. Voice File (Burned in Export) & BGM</div>
+          <label class="upload-box" for="voiceInput">
+            <input type="file" id="voiceInput" accept="audio/*" />
+            <div class="label">Upload Voiceover Audio (MP3 / WAV / M4A)</div>
+            <div class="sub" id="voiceName">Included in downloaded video</div>
+          </label>
+
+          <label class="upload-box" for="audioInput">
+            <input type="file" id="audioInput" accept="audio/*" />
+            <div class="label">Upload Background Music (BGM)</div>
+            <div class="sub" id="audioName">MP3, WAV, M4A, AAC</div>
+          </label>
+
+          <div class="range-box">
+            <div class="range-meta">
+              <span>Start: <strong id="bgmStartLabel">0:00</strong></span>
+              <span>End: <strong id="bgmEndLabel">0:00</strong></span>
+              <span>Clip: <strong id="bgmClipLabel">0.0s</strong></span>
+            </div>
+            <div class="time-inputs">
+              <div class="time-field">
+                <label for="bgmStartInput">Start (MM:SS or sec)</label>
+                <input type="text" id="bgmStartInput" value="0:00" disabled />
+              </div>
+              <div class="time-field">
+                <label for="bgmEndInput">End (MM:SS or sec)</label>
+                <input type="text" id="bgmEndInput" value="0:30" disabled />
+              </div>
+            </div>
+            <input type="range" id="bgmStartSlider" min="0" max="10" step="0.1" value="0" disabled />
+            <input type="range" id="bgmEndSlider" min="0" max="10" step="0.1" value="10" disabled />
+          </div>
+        </div>
+
+        <div>
+          <div class="section-title">3. Text Voice (TTS) & Synced Subtitles</div>
+          <div class="row-2" style="margin-bottom:6px;">
+            <select id="ttsLang">
+              <option value="hi-IN">Hindi (हिन्दी)</option>
+              <option value="gu-IN">Gujarati (ગુજરાતી)</option>
+              <option value="en-IN">English (India)</option>
+              <option value="en-US">English (US)</option>
+            </select>
+            <select id="voiceProfile">
+              <option value="women">Women</option>
+              <option value="men">Men</option>
+              <option value="children">Children</option>
+            </select>
+          </div>
+          <div class="control">
+            <div class="control-row"><span>Detected / Selected Voice</span></div>
+            <select id="ttsVoice"></select>
+          </div>
+          <div class="row-2">
+            <div class="control">
+              <div class="control-row"><span>Speed</span><span class="val" id="ttsRateVal">0.95x</span></div>
+              <input type="range" id="ttsRate" min="0.65" max="1.35" step="0.05" value="0.95" />
+            </div>
+            <div class="control">
+              <div class="control-row"><span>Pitch</span><span class="val" id="ttsPitchVal">1.12</span></div>
+              <input type="range" id="ttsPitch" min="0.7" max="1.45" step="0.05" value="1.12" />
+            </div>
+          </div>
+          <textarea id="ttsText" placeholder="Yahan text lakho... (जैसे: आज हम एक खास बात सीखेंगे)"></textarea>
+          <div class="actions" style="margin-top:6px;">
+            <button class="btn btn-secondary" id="speakTestBtn">🗣 Speak Test</button>
+            <button class="btn btn-secondary" id="reloadVoicesBtn">🔄 Reload Voices</button>
+          </div>
+          <label class="check-row"><input type="checkbox" id="enableTtsOnPlay" checked /> Play button sathe TTS voice bolavo</label>
+          <label class="check-row"><input type="checkbox" id="liveCaptions" checked /> Live Word Color Change (Green / Gold / White)</label>
+          <label class="check-row"><input type="checkbox" id="textFade" checked /> Subtitle Fade In / Out</label>
+        </div>
+
+        <div>
+          <div class="section-title">4. Volumes & Frame</div>
+          <div class="control" id="origVolWrap" style="display:none;">
+            <div class="control-row"><span>Original Video Audio</span><span class="val" id="origVolVal">100%</span></div>
+            <input type="range" id="origVol" min="0" max="150" value="100" />
+          </div>
+          <div class="control">
+            <div class="control-row"><span>Voice File Volume</span><span class="val" id="voiceVolVal">120%</span></div>
+            <input type="range" id="voiceVol" min="0" max="180" value="120" />
+          </div>
+          <div class="control">
+            <div class="control-row"><span>BGM Volume</span><span class="val" id="bgmVolVal">45%</span></div>
+            <input type="range" id="bgmVol" min="0" max="150" value="45" />
+          </div>
+          <div class="row-2">
+            <select id="ratio">
+              <option value="9:16">9:16 (Reels)</option>
+              <option value="16:9">16:9 (YouTube)</option>
+              <option value="1:1">1:1 (Square)</option>
+              <option value="auto">Auto</option>
+            </select>
+            <select id="fitMode">
+              <option value="fit">Fit (Blur BG)</option>
+              <option value="fill">Fill / Crop</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-title" style="margin-bottom:0;">Live Preview & Export</div>
+        <div class="preview-wrap">
+          <div class="placeholder" id="placeholder">Upload an image or video to start.</div>
+          <canvas id="canvas" style="display:none;"></canvas>
+        </div>
+        <div class="transport">
+          <button class="btn btn-secondary" id="playBtn" disabled>▶ Play</button>
+          <input type="range" id="scrubber" min="0" max="10" step="0.05" value="0" disabled />
+          <span id="timeLabel" style="font-size:0.82rem; color:var(--muted); min-width:86px; text-align:right;">0:00 / 0:00</span>
+        </div>
+        <div class="pill-info">
+          <span>Active Word: <strong id="activeWordLabel">-</strong></span>
+          <span>Audio Tracks: <strong id="tracksStatus">None</strong></span>
+        </div>
+        <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
+        <div class="status" id="status">Ready.</div>
+        <div class="actions">
+          <button class="btn btn-gold" id="exportBtn" disabled>⬇ Export Video (Voice + BGM)</button>
+          <a id="downloadLink" class="btn btn-primary" style="display:none; text-decoration:none;">Download File</a>
+        </div>
+        <div class="note">
+          Use <strong>Google Chrome</strong> to see <code>Google हिन्दी (hi-IN)</code> in the dropdown. Browser TTS plays in preview; upload a Voiceover Audio file (MP3/WAV/M4A) so voice is included in the exported video.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const canvas = $('canvas'), ctx = canvas.getContext('2d');
+
+    let mediaType = null, imgEl = null, videoEl = null, bgmEl = null, voiceEl = null;
+    let mediaUrl = null, bgmUrl = null, voiceUrl = null;
+    let isPlaying = false, isExporting = false, currentTime = 0, lastTick = 0, rafId = null;
+    let audioCtx = null, mixedDest = null;
+    let bgmGraph = null, voiceGraph = null, videoGraph = null;
+    let availableVoices = [], activeWordIndex = -1, speechStartTime = 0, speechSession = 0;
+
+    const fmt = (s) => `${Math.floor(Math.max(0, s)/60)}:${String(Math.floor(Math.max(0, s)%60)).padStart(2,'0')}`;
+    const parseT = (str) => {
+      if (!str) return NaN;
+      if (str.includes(':')) { const [m, s] = str.split(':').map(Number); return (isNaN(m)||isNaN(s)) ? NaN : m*60+s; }
+      return Number(str);
+    };
+
+    function scoreVoice(voice, profile) {
+      const name = (voice.name || '').toLowerCase();
+      let score = 0;
+      if (profile === 'men') {
+        if (/male|man|rishi|hemant|prabhat|david|mark|daniel|alex/.test(name)) score += 10;
+        if (/female|woman|zira|aria|neerja|swara|heera|samantha|kid|child/.test(name)) score -= 10;
+      } else if (profile === 'women') {
+        if (/female|woman|zira|aria|neerja|swara|heera|samantha|lekha|priya/.test(name)) score += 10;
+        if (/male|man|rishi|hemant|prabhat|david|mark|daniel/.test(name)) score -= 10;
+      } else {
+        if (/kid|child|junior|boy|girl/.test(name)) score += 12;
+        if (/female|woman|aria|samantha/.test(name)) score += 4;
+      }
+      return score;
+    }
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+      const lang = $('ttsLang').value;
+      const prefix = lang.split('-')[0].toLowerCase();
+      const profile = $('voiceProfile').value;
+      const sel = $('ttsVoice');
+      sel.innerHTML = '';
+
+      const matched = availableVoices.filter(v =>
+        v.lang.toLowerCase() === lang.toLowerCase() ||
+        v.lang.toLowerCase().startsWith(prefix) ||
+        (prefix === 'hi' && /hindi|हिन्दी/i.test(v.name)) ||
+        (prefix === 'gu' && /gujarati|ગુજરાતી/i.test(v.name))
+      );
+
+      const list = (matched.length ? matched : availableVoices).sort((a, b) => {
+        const aGoogle = /google/i.test(a.name) ? 1 : 0;
+        const bGoogle = /google/i.test(b.name) ? 1 : 0;
+        if (aGoogle !== bGoogle) return bGoogle - aGoogle;
+        return scoreVoice(b, profile) - scoreVoice(a, profile);
+      });
+
+      list.forEach((v) => {
+        const opt = document.createElement('option');
+        opt.value = String(availableVoices.indexOf(v));
+        opt.textContent = `${v.name} (${v.lang})`;
+        sel.appendChild(opt);
+      });
+
+      const bestGoogle = list.find(v => /google/i.test(v.name) && v.lang.toLowerCase().startsWith(prefix));
+      const best = bestGoogle || list[0];
+      if (best) sel.value = String(availableVoices.indexOf(best));
+
+      if (prefix === 'hi' && !matched.some(v => v.lang.toLowerCase().startsWith('hi'))) {
+        $('status').textContent = 'No Hindi voice detected in this browser. Open in Google Chrome or add Hindi voice in Mac System Settings.';
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+      setTimeout(loadVoices, 500);
+      setTimeout(loadVoices, 1500);
+    }
+
+    function normalizeSpeechText(text) {
+      return text.replace(/[,،؛;]+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function splitChunks(text) {
+      const clean = normalizeSpeechText(text);
+      const parts = clean.split(/(?<=[।.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
+      return parts.length ? parts : (clean ? [clean] : []);
+    }
+
+    function speakTts() {
+      const raw = $('ttsText').value.trim();
+      if (!raw || !('speechSynthesis' in window)) return;
+      speechSession += 1;
+      const sessionId = speechSession;
+      window.speechSynthesis.cancel();
+
+      const voices = window.speechSynthesis.getVoices() || availableVoices;
+      const idx = parseInt($('ttsVoice').value, 10);
+      const chosen = (!isNaN(idx) && voices[idx]) ? voices[idx] : null;
+      const rate = parseFloat($('ttsRate').value) || 0.95;
+      const pitch = parseFloat($('ttsPitch').value) || 1.12;
+
+      const chunks = splitChunks(raw);
+      const totalWords = raw.split(/\s+/).filter(Boolean).length;
+      speechStartTime = performance.now();
+
+      function speakNext(chunkIndex, wordOffset) {
+        if (sessionId !== speechSession) return;
+        if (chunkIndex >= chunks.length) return;
+        const chunk = chunks[chunkIndex];
+        const words = chunk.split(/\s+/).filter(Boolean);
+
+        const u = new SpeechSynthesisUtterance(chunk);
+        u.lang = chosen ? chosen.lang : $('ttsLang').value;
+        if (chosen) u.voice = chosen;
+        u.rate = rate;
+        u.pitch = pitch;
+
+        u.onstart = () => {
+          if (sessionId === speechSession) activeWordIndex = wordOffset;
+        };
+        u.onboundary = (ev) => {
+          if (sessionId !== speechSession) return;
+          if (ev.name === 'word') {
+            const prefix = chunk.slice(0, ev.charIndex || 0).trim();
+            const localIdx = prefix ? prefix.split(/\s+/).length : 0;
+            activeWordIndex = Math.min(totalWords - 1, wordOffset + localIdx);
+          }
+        };
+        u.onend = () => {
+          if (sessionId === speechSession) speakNext(chunkIndex + 1, wordOffset + words.length);
+        };
+        u.onerror = () => {
+          if (sessionId === speechSession) speakNext(chunkIndex + 1, wordOffset + words.length);
+        };
+        window.speechSynthesis.speak(u);
+      }
+
+      speakNext(0, 0);
+    }
+
+    function updateTracksLabel() {
+      const parts = [];
+      if (voiceEl) parts.push('Voice');
+      if (bgmEl) parts.push('BGM');
+      $('tracksStatus').textContent = parts.length ? parts.join(' + ') : 'None';
+    }
+
+    function getRange() {
+      if (!bgmEl || !isFinite(bgmEl.duration)) return { start: 0, end: 10, clip: 10 };
+      const start = Math.max(0, parseFloat($('bgmStartSlider').value) || 0);
+      const end = Math.max(start + 0.5, parseFloat($('bgmEndSlider').value) || bgmEl.duration);
+      return { start, end, clip: end - start };
+    }
+
+    function getDuration() {
+      if (voiceEl && isFinite(voiceEl.duration)) return voiceEl.duration;
+      if (bgmEl && isFinite(bgmEl.duration)) return getRange().clip;
+      if (mediaType === 'video' && videoEl && isFinite(videoEl.duration)) return videoEl.duration;
+      return 10;
+    }
+
+    function syncRange() {
+      const r = getRange();
+      $('bgmStartLabel').textContent = fmt(r.start);
+      $('bgmEndLabel').textContent = fmt(r.end);
+      $('bgmClipLabel').textContent = `${r.clip.toFixed(1)}s`;
+      $('bgmStartInput').value = fmt(r.start);
+      $('bgmEndInput').value = fmt(r.end);
+      const dur = getDuration();
+      $('scrubber').max = dur;
+      $('scrubber').value = Math.min(currentTime, dur);
+      $('timeLabel').textContent = `${fmt(currentTime)} / ${fmt(dur)}`;
+    }
+
+    function updateCanvas() {
+      if (!mediaType) return;
+      const w = mediaType === 'image' ? imgEl.naturalWidth : videoEl.videoWidth;
+      const h = mediaType === 'image' ? imgEl.naturalHeight : videoEl.videoHeight;
+      if (!w || !h) return;
+      const r = $('ratio').value;
+      if (r === '9:16') { canvas.width = 720; canvas.height = 1280; }
+      else if (r === '16:9') { canvas.width = 1280; canvas.height = 720; }
+      else if (r === '1:1') { canvas.width = 1080; canvas.height = 1080; }
+      else { const s = Math.min(1280/Math.max(w,h),1); canvas.width = Math.round(w*s/2)*2; canvas.height = Math.round(h*s/2)*2; }
+      drawFrame(currentTime);
+    }
+
+    function getActiveWordIndex(words, t, dur) {
+      if (!words.length) return -1;
+      if (voiceEl && isFinite(voiceEl.duration) && voiceEl.duration > 0) {
+        const vt = voiceEl.currentTime || 0;
+        if (vt <= 0.02 && !isPlaying) return -1;
+        const weights = words.map(w => Math.max(2, w.length) + (/[।.!?]$/.test(w) ? 4 : 0));
+        const total = weights.reduce((a,b) => a+b, 0) || 1;
+        const target = Math.min(total, (vt / voiceEl.duration) * total);
+        let acc = 0;
+        for (let i = 0; i < words.length; i++) { acc += weights[i]; if (target <= acc) return i; }
+        return words.length - 1;
+      }
+      if (!isPlaying) return -1;
+      if (activeWordIndex >= 0) return activeWordIndex;
+      const est = Math.max(1, words.length / 2.2);
+      const elapsed = (performance.now() - speechStartTime) / 1000;
+      return Math.min(words.length - 1, Math.floor((elapsed / est) * words.length));
+    }
+
+    function drawFrame(t = currentTime) {
+      if (!mediaType) return;
+      const el = mediaType === 'image' ? imgEl : videoEl;
+      const sw = mediaType === 'image' ? el.naturalWidth : el.videoWidth;
+      const sh = mediaType === 'image' ? el.naturalHeight : el.videoHeight;
+      if (!sw || !sh) return;
+      const cw = canvas.width, ch = canvas.height;
+      ctx.fillStyle = '#000'; ctx.fillRect(0,0,cw,ch);
+
+      const sr = sw/sh, dr = cw/ch;
+      if ($('fitMode').value === 'fit') {
+        const bw = sr > dr ? ch*sr : cw, bh = sr > dr ? ch : cw/sr;
+        ctx.save(); ctx.filter = 'blur(22px) brightness(0.6)'; ctx.drawImage(el, (cw-bw)/2, (ch-bh)/2, bw, bh); ctx.restore();
+      }
+      const useFill = $('fitMode').value === 'fill';
+      const fw = (useFill ? sr > dr : sr < dr) ? ch*sr : cw;
+      const fh = (useFill ? sr > dr : sr < dr) ? ch : cw/sr;
+      ctx.drawImage(el, (cw-fw)/2, (ch-fh)/2, fw, fh);
+
+      const txt = $('ttsText').value.trim();
+      if (txt) {
+        const dur = getDuration();
+        let alpha = 1;
+        if ($('textFade').checked) {
+          if (t < 1.0) alpha = Math.min(alpha, t/1.0);
+          if (dur > 2.0 && dur - t < 1.0) alpha = Math.min(alpha, (dur-t)/1.0);
+        }
+        const words = txt.split(/\s+/).filter(Boolean);
+        const activeIdx = $('liveCaptions').checked ? getActiveWordIndex(words, t, dur) : -1;
+        $('activeWordLabel').textContent = activeIdx >= 0 ? words[activeIdx] : '-';
+
+        const fontSize = Math.max(24, Math.round(cw*0.04));
+        ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.font = `bold ${fontSize}px system-ui, sans-serif`;
+
+        const win = 9;
+        const startIdx = activeIdx >= 0 ? Math.max(0, Math.min(Math.max(0, words.length - win), activeIdx - 2)) : 0;
+        const vis = words.slice(startIdx, startIdx + win);
+        const maxW = cw - 110;
+        const lines = [];
+        let line = [];
+        vis.forEach((w, i) => {
+          const idx = startIdx + i;
+          const test = [...line.map(x => x.w), w].join(' ');
+          if (ctx.measureText(test).width > maxW && line.length) { lines.push(line); line = [{ w, idx }]; }
+          else line.push({ w, idx });
+        });
+        if (line.length) lines.push(line);
+
+        const lineH = Math.round(fontSize * 1.38);
+        const boxH = lines.length * lineH + 34;
+        const boxY = ch - boxH - 48;
+        ctx.fillStyle = 'rgba(0,0,0,0.74)'; ctx.fillRect(36, boxY, cw-72, boxH);
+
+        const spaceW = ctx.measureText(' ').width;
+        ctx.textAlign = 'left';
+        lines.forEach((items, li) => {
+          const lw = items.reduce((a,b) => a + ctx.measureText(b.w).width, 0) + spaceW * (items.length - 1);
+          let x = (cw - lw) / 2;
+          const y = boxY + 24 + fontSize * 0.72 + li * lineH;
+          items.forEach((it) => {
+            if (it.idx < activeIdx) ctx.fillStyle = '#10b981';
+            else if (it.idx === activeIdx) ctx.fillStyle = '#f5b942';
+            else ctx.fillStyle = '#ffffff';
+            ctx.fillText(it.w, x, y);
+            x += ctx.measureText(it.w).width + spaceW;
+          });
+        });
+        ctx.restore();
+      }
+    }
+
+    function connectElement(el, existing) {
+      if (!el) return null;
+      if (existing && existing.el === el) return existing;
+      const source = audioCtx.createMediaElementSource(el);
+      const gain = audioCtx.createGain();
+      source.connect(gain); gain.connect(audioCtx.destination); gain.connect(mixedDest);
+      return { el, source, gain };
+    }
+
+    function applyVolumes() {
+      const now = audioCtx ? audioCtx.currentTime : 0;
+      const origG = (parseFloat($('origVol').value) || 0) / 100;
+      const voiceG = (parseFloat($('voiceVol').value) || 0) / 100;
+      const bgmG = (parseFloat($('bgmVol').value) || 0) / 100;
+
+      if (videoGraph) {
+        videoGraph.gain.gain.cancelScheduledValues(now);
+        videoGraph.gain.gain.setTargetAtTime(origG, now, 0.015);
+      }
+      if (voiceGraph) {
+        voiceGraph.gain.gain.cancelScheduledValues(now);
+        voiceGraph.gain.gain.setTargetAtTime(voiceG, now, 0.015);
+      }
+      if (bgmGraph) {
+        bgmGraph.gain.gain.cancelScheduledValues(now);
+        bgmGraph.gain.gain.setTargetAtTime(bgmG, now, 0.015);
+      }
+      if (bgmEl) bgmEl.volume = Math.min(1, bgmG);
+      if (voiceEl) voiceEl.volume = Math.min(1, voiceG);
+      if (videoEl) videoEl.volume = Math.min(1, origG);
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); mixedDest = audioCtx.createMediaStreamDestination(); }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      bgmGraph = connectElement(bgmEl, bgmGraph);
+      voiceGraph = connectElement(voiceEl, voiceGraph);
+      videoGraph = connectElement(mediaType === 'video' ? videoEl : null, videoGraph);
+      applyVolumes();
+    }
+
+    function stopAll() {
+      isPlaying = false; speechSession += 1; activeWordIndex = -1; $('activeWordLabel').textContent = '-';
+      $('playBtn').textContent = '▶ Play';
+      if (videoEl) videoEl.pause(); if (bgmEl) bgmEl.pause(); if (voiceEl) voiceEl.pause();
+      if (rafId) cancelAnimationFrame(rafId); window.speechSynthesis.cancel();
+    }
+
+    $('ttsLang').addEventListener('change', loadVoices);
+    $('reloadVoicesBtn').addEventListener('click', () => { loadVoices(); $('status').textContent = `Voices refreshed (${availableVoices.length} found).`; });
+    $('voiceProfile').addEventListener('change', () => {
+      const p = $('voiceProfile').value;
+      $('ttsPitch').value = p === 'men' ? '0.82' : p === 'children' ? '1.35' : '1.12';
+      $('ttsPitchVal').textContent = Number($('ttsPitch').value).toFixed(2);
+      loadVoices();
+    });
+    $('speakTestBtn').addEventListener('click', speakTts);
+
+    $('mediaInput').addEventListener('change', (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      stopAll(); if (mediaUrl) URL.revokeObjectURL(mediaUrl); mediaUrl = URL.createObjectURL(f);
+      $('mediaName').textContent = f.name; $('placeholder').style.display = 'none'; canvas.style.display = 'block';
+      currentTime = 0;
+      if (f.type.startsWith('image/')) {
+        mediaType = 'image'; videoEl = null; videoGraph = null; $('origVolWrap').style.display = 'none';
+        imgEl = new Image();
+        imgEl.onload = () => { updateCanvas(); syncRange(); $('playBtn').disabled = $('scrubber').disabled = $('exportBtn').disabled = false; $('status').textContent = `Image loaded: ${f.name}`; };
+        imgEl.onerror = () => { $('status').textContent = 'Image load failed.'; };
+        imgEl.src = mediaUrl;
+      } else {
+        mediaType = 'video'; imgEl = null; $('origVolWrap').style.display = 'flex';
+        videoEl = document.createElement('video'); videoEl.src = mediaUrl; videoEl.playsInline = true; videoGraph = null;
+        videoEl.onloadedmetadata = () => { videoEl.currentTime = 0.01; updateCanvas(); syncRange(); $('playBtn').disabled = $('scrubber').disabled = $('exportBtn').disabled = false; $('status').textContent = `Video loaded: ${f.name}`; };
+        videoEl.onerror = () => { $('status').textContent = 'Video load failed.'; };
+        videoEl.onseeked = () => drawFrame(currentTime);
+      }
+      e.target.value = '';
+    });
+
+    $('voiceInput').addEventListener('change', (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      if (voiceUrl) URL.revokeObjectURL(voiceUrl); voiceUrl = URL.createObjectURL(f);
+      $('voiceName').textContent = f.name;
+      voiceEl = document.createElement('audio'); voiceEl.src = voiceUrl; voiceGraph = null;
+      voiceEl.onloadedmetadata = () => { updateTracksLabel(); syncRange(); ensureAudio(); $('status').textContent = `Voice file loaded (${fmt(voiceEl.duration)}).`; };
+      e.target.value = '';
+    });
+
+    $('audioInput').addEventListener('change', (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      if (bgmUrl) URL.revokeObjectURL(bgmUrl); bgmUrl = URL.createObjectURL(f);
+      $('audioName').textContent = f.name;
+      bgmEl = document.createElement('audio'); bgmEl.src = bgmUrl; bgmGraph = null;
+      bgmEl.onloadedmetadata = () => {
+        const d = bgmEl.duration;
+        $('bgmStartSlider').max = Math.max(0, d-0.5); $('bgmEndSlider').max = d;
+        $('bgmStartSlider').value = 0; $('bgmEndSlider').value = Math.min(d, 30);
+        $('bgmStartSlider').disabled = $('bgmEndSlider').disabled = $('bgmStartInput').disabled = $('bgmEndInput').disabled = false;
+        updateTracksLabel(); syncRange(); ensureAudio();
+      };
+      e.target.value = '';
+    });
+
+    $('bgmStartSlider').addEventListener('input', syncRange);
+    $('bgmEndSlider').addEventListener('input', syncRange);
+    $('bgmStartInput').addEventListener('change', () => { const v = parseT($('bgmStartInput').value); if (!isNaN(v)) $('bgmStartSlider').value = v; syncRange(); });
+    $('bgmEndInput').addEventListener('change', () => { const v = parseT($('bgmEndInput').value); if (!isNaN(v)) $('bgmEndSlider').value = v; syncRange(); });
+    $('origVol').addEventListener('input', () => { $('origVolVal').textContent = `${$('origVol').value}%`; applyVolumes(); });
+    $('voiceVol').addEventListener('input', () => { $('voiceVolVal').textContent = `${$('voiceVol').value}%`; applyVolumes(); });
+    $('bgmVol').addEventListener('input', () => { $('bgmVolVal').textContent = `${$('bgmVol').value}%`; applyVolumes(); });
     $('ttsRate').addEventListener('input', () => { $('ttsRateVal').textContent = `${Number($('ttsRate').value).toFixed(2)}x`; });
     $('ttsPitch').addEventListener('input', () => { $('ttsPitchVal').textContent = Number($('ttsPitch').value).toFixed(2); });
     $('ratio').addEventListener('change', updateCanvas);
