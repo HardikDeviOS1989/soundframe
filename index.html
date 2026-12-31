@@ -841,6 +841,10 @@
             <input type="range" id="bgmVol" min="0" max="150" value="45" />
           </div>
           <label class="check-row"><input type="checkbox" id="autoDucking" checked /> Voice aave tyare BGM auto ochu (Ducking)</label>
+          <div class="control" id="duckDepthWrap" style="margin-top:6px;">
+            <div class="control-row"><span>Ducking Level (BGM During Voice)</span><span class="val" id="duckDepthVal">30%</span></div>
+            <input type="range" id="duckDepth" min="10" max="80" step="5" value="30" />
+          </div>
           <div class="row-2" style="margin-top:8px;">
             <select id="ratio">
               <option value="9:16">9:16 (Reels)</option>
@@ -1182,7 +1186,8 @@
       const isVoicePlaying = Boolean(voiceEl && !voiceEl.paused && !voiceEl.ended && voiceEl.currentTime > 0);
       const isTtsSpeaking = Boolean(('speechSynthesis' in window) && window.speechSynthesis.speaking);
       const duckEnabled = Boolean($('autoDucking')?.checked);
-      const effectiveBgmG = (duckEnabled && (isVoicePlaying || isTtsSpeaking)) ? baseBgmG * 0.30 : baseBgmG;
+      const duckFactor = (parseFloat($('duckDepth')?.value) || 30) / 100;
+      const effectiveBgmG = (duckEnabled && (isVoicePlaying || isTtsSpeaking)) ? baseBgmG * duckFactor : baseBgmG;
 
       if (videoGraph) {
         videoGraph.gain.gain.cancelScheduledValues(now);
@@ -1279,7 +1284,14 @@
     $('origVol').addEventListener('input', () => { $('origVolVal').textContent = `${$('origVol').value}%`; applyVolumes(); });
     $('voiceVol').addEventListener('input', () => { $('voiceVolVal').textContent = `${$('voiceVol').value}%`; applyVolumes(); });
     $('bgmVol').addEventListener('input', () => { $('bgmVolVal').textContent = `${$('bgmVol').value}%`; applyVolumes(); });
-    $('autoDucking').addEventListener('change', applyVolumes);
+    $('autoDucking').addEventListener('change', () => {
+      $('duckDepthWrap').style.display = $('autoDucking').checked ? 'flex' : 'none';
+      applyVolumes();
+    });
+    $('duckDepth').addEventListener('input', () => {
+      $('duckDepthVal').textContent = `${$('duckDepth').value}%`;
+      applyVolumes();
+    });
     $('ttsRate').addEventListener('input', () => { $('ttsRateVal').textContent = `${Number($('ttsRate').value).toFixed(2)}x`; });
     $('ttsPitch').addEventListener('input', () => { $('ttsPitchVal').textContent = Number($('ttsPitch').value).toFixed(2); });
     $('ratio').addEventListener('change', updateCanvas);
