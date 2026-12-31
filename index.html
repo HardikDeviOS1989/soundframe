@@ -686,7 +686,10 @@
     .logo { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--gold)); display: grid; place-items: center; font-weight: 800; color: #07120f; font-size: 18px; }
     header h1 { font-size: 1.3rem; }
     header p { color: var(--muted); font-size: 0.84rem; }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .badge { background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7; padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .nav-link { background: var(--card-2); border: 1px solid var(--border); color: var(--gold); text-decoration: none; padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .nav-link:hover { border-color: var(--gold); }
     .grid { display: grid; grid-template-columns: 430px 1fr; gap: 18px; }
     @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
     .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
@@ -738,7 +741,10 @@
           <p>Google (hi-IN) Priority • Comma-Safe Hindi TTS • Music Range & Synced Subtitles</p>
         </div>
       </div>
-      <div class="badge">Full Version</div>
+      <div class="header-actions">
+        <a class="nav-link" href="./voice-studio.html">🎙 Open Voice Studio</a>
+        <div class="badge">Full Version</div>
+      </div>
     </header>
 
     <div class="grid">
